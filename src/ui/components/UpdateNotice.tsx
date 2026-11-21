@@ -49,9 +49,17 @@ export function UpdateNotice() {
     </ExternalLink>
   );
 
+  /** Always in the top right corner, large enough for a finger: the notice goes away with one tap. */
+  const closeButton = (onClose: () => void, disabled = false) => (
+    <button type="button" className="vr-update-close" aria-label={t.closeNotice} title={t.closeNotice} disabled={disabled} onClick={onClose}>
+      ×
+    </button>
+  );
+
   if (updated) {
     return (
       <div className="vr-update" role="status" aria-live="polite">
+        {closeButton(() => setUpdated(false))}
         <p>
           <strong>{t.updated(APP_VERSION)}</strong> {t.support}
         </p>
@@ -81,6 +89,7 @@ export function UpdateNotice() {
 
   return (
     <div className="vr-update" role="status" aria-live="polite">
+      {closeButton(() => setDismissed(true), state === 'installing')}
       <p>
         <strong>{t.available(update.version)}</strong> {t.installed(APP_VERSION)}
         {state === 'installing' &&

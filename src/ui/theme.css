@@ -1328,6 +1328,45 @@ a {
   margin: 0;
 }
 
+/* The notice closes with one tap on the cross, top right, also on a phone. */
+.vr-update {
+  position: relative;
+  padding-right: 3.5rem;
+}
+
+.vr-update-close {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vr-heading);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.vr-update-close:hover:not(:disabled) {
+  background: rgba(6, 40, 69, 0.08);
+}
+
+.vr-update-close:focus-visible {
+  outline: 3px solid var(--vr-orange, #e8710a);
+  outline-offset: 2px;
+}
+
+.vr-update-close:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 /* Informazioni: project facts, downloads */
 
 .vr-facts {

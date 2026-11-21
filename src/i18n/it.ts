@@ -1124,6 +1124,7 @@ export const it = {
   },
 
   update: {
+    closeNotice: 'Chiudi l’avviso',
     updated: (version: string) => `VolleyReport è stato aggiornato alla versione ${version}.`,
     support: 'Se il progetto ti è utile puoi sostenerlo con una donazione.',
     donate: 'Fai una donazione',

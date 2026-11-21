@@ -1157,6 +1157,7 @@ export const en: Messages = {
   },
 
   update: {
+    closeNotice: 'Close the notice',
     updated: (version: string) => `VolleyReport has been updated to version ${version}.`,
     support: 'If you find the project useful you can support it with a donation.',
     donate: 'Donate',
