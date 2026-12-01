@@ -13,36 +13,17 @@
 import { useState } from 'react';
 import type { ScoutCodeString } from '../../domain/codes';
 import { messagesFor, useI18n } from '../../i18n';
-import { DEFAULT_FORM_ORDER, DEFAULT_FORM_ROWS, MAX_FORM_ROWS, MIN_FORM_ROWS, OPTIONAL_FORM_CODES, isFormRows, printableLayout } from '../../pdf/layout';
+import { DEFAULT_FORM_ORDER, DEFAULT_FORM_ROWS, MAX_FORM_ROWS, MIN_FORM_ROWS, OPTIONAL_FORM_CODES, printableLayout } from '../../pdf/layout';
 import { FORM_FILES } from '../../pdf/form-files';
 import { type SavedFile, saveFile } from '../../platform/save-file';
 import { isTauriApp } from '../../platform/updates';
 import { rememberUntracked } from '../untracked-setting';
 import { lastOrder, rememberOrder } from '../skill-order-setting';
+import { lastRows, rememberRows } from '../rows-setting';
 import type { MovableSkill } from './counts-columns';
 import { OrderChoice } from './OrderChoice';
 import { ColumnsChoice } from './ColumnsChoice';
 import { SavedFileLink } from './SavedFileLink';
-
-/** The player rows last printed on this device (twelve at first). */
-const ROWS_SETTING = 'volleyreport.form.rows';
-
-function lastRows(): number {
-  try {
-    const stored = Number(localStorage.getItem(ROWS_SETTING));
-    return isFormRows(stored) ? stored : DEFAULT_FORM_ROWS;
-  } catch {
-    return DEFAULT_FORM_ROWS;
-  }
-}
-
-function rememberRows(rows: number) {
-  try {
-    localStorage.setItem(ROWS_SETTING, String(rows));
-  } catch {
-    // Not kept: twelve next time.
-  }
-}
 
 interface Props {
   readonly label?: string;

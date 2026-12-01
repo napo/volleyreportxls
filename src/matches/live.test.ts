@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Maurizio Napolitano <maurizio.napolitano@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { bump, checkScore, closeSet, currentSet, playerName, reachableSets, setMatchDetails, setPlayerName, setShirtNumber, undoTouch , bumpShirt, proposedLineup, setLineup, benchNumbers, courtNow, returnsDue, substitute, undoSubstitution, placeNumbers, canEnter, canLeave, substitutionState, serveAfter, setServe, zonesNow, expectedServer, followAfter, setFollowed, addPlayerRow, removePlayerRow} from './live';
+import { bump, checkScore, closeSet, currentSet, playerName, reachableSets, setMatchDetails, setPlayerName, setShirtNumber, undoTouch , bumpShirt, proposedLineup, setLineup, benchNumbers, courtNow, returnsDue, substitute, undoSubstitution, placeNumbers, canEnter, canLeave, substitutionState, serveAfter, setServe, zonesNow, expectedServer, followAfter, setFollowed, addPlayerRow, removePlayerRow, setPlayerRows} from './live';
 import { type MatchRecord, newMatchRecord } from './record';
 import { setManualCount } from './live';
 
@@ -333,5 +333,19 @@ test('rows of the live sheet: one more up to thirteen, the last one away only wh
   expect(removePlayerRow(kept, 1)).toBe(kept);
   for (let i = 0; i < 10; i++) record = removePlayerRow(record, 1);
   expect(players(record)).toHaveLength(6);
+  expect(record.sets[0]!.rows.filter((r) => r.kind === 'libero')).toHaveLength(2);
+});
+
+test('rows of the sheet set at once: added up to the number asked, only empty rows taken away, later sets not played follow', () => {
+  const players = (record: MatchRecord, set = 1) => record.sets.find((s) => s.number === set)!.rows.filter((r) => r.kind === 'player');
+  let record = newMatchRecord();
+  record = setPlayerRows(record, 1, 13);
+  expect(players(record)).toHaveLength(13);
+  expect(players(record, 2)).toHaveLength(13);
+  // A number on row 8 keeps it: down to 8, not to 6.
+  record = setShirtNumber(record, 1, players(record)[7]!.id, 7);
+  record = setPlayerRows(record, 1, 6);
+  expect(players(record)).toHaveLength(8);
+  expect(players(record, 2)).toHaveLength(6);
   expect(record.sets[0]!.rows.filter((r) => r.kind === 'libero')).toHaveLength(2);
 });

@@ -272,6 +272,31 @@ export const canRemoveRow = (set: SetRecord) => {
   return rows.length > MIN_PLAYER_ROWS && rowIsEmpty(rows.at(-1)!);
 };
 
+/**
+ * The player rows of the sheet brought to `rows` (6 to 13): added at the end,
+ * or the last ones taken away while they are empty, so nothing written is
+ * lost (a sheet may keep more rows than asked). Applied to the given set and
+ * to the later sets not played yet, which start from it.
+ */
+export function setPlayerRows(record: MatchRecord, from: SetNumber, rows: number): MatchRecord {
+  const wanted = Math.min(MAX_PLAYER_ROWS, Math.max(MIN_PLAYER_ROWS, rows));
+  let next = record;
+  for (const set of record.sets) {
+    if (set.number < from || (set.number > from && set.rows.some((r) => !rowIsEmpty(r)))) continue;
+    let target = next.sets.find((s) => s.number === set.number)!;
+    while (playerRows(target).length < wanted) {
+      next = addPlayerRow(next, set.number);
+      target = next.sets.find((s) => s.number === set.number)!;
+    }
+    while (playerRows(target).length > wanted && rowIsEmpty(playerRows(target).at(-1)!)) {
+      const last = playerRows(target).at(-1)!;
+      next = replaceSet(next, { ...target, rows: target.rows.filter((r) => r !== last) });
+      target = next.sets.find((s) => s.number === set.number)!;
+    }
+  }
+  return next;
+}
+
 /** One more player row in a set, after the last one (the following sets take their rows from it). */
 export function addPlayerRow(record: MatchRecord, set: SetNumber): MatchRecord {
   const target = record.sets.find((s) => s.number === set);

@@ -30,6 +30,7 @@ import {
   canAddRow,
   canRemoveRow,
   removePlayerRow,
+  setPlayerRows,
   followAfter,
   followedOf,
   setFollowed,
@@ -47,7 +48,7 @@ import {
   undoSubstitution,
   undoTouch,
 } from '../../matches/live';
-import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, matchWinner, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
+import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, matchWinner, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
 import type { Archive } from '../../storage/archive';
 import { useArchive } from '../archive-context';
 import { type MovableSkill, codeOf, orderedColumns, parseShirtNumber, skillColumns } from '../components/counts-columns';
@@ -61,6 +62,7 @@ import { ColumnsChoice } from '../components/ColumnsChoice';
 import { OrderChoice } from '../components/OrderChoice';
 import { lastUntracked, rememberUntracked } from '../untracked-setting';
 import { lastOrder, rememberOrder } from '../skill-order-setting';
+import { lastRows, rememberRows } from '../rows-setting';
 
 /** What "Undo" takes back: a touch, or a substitution of the keypad. */
 type Step = (Touch & { readonly before?: Followed }) | { readonly set: SetNumber; readonly sub: true };
@@ -129,20 +131,28 @@ const columnTouches = (record: MatchRecord, code: ScoutCodeString) =>
 function ColumnsDialog({
   record,
   order: initialOrder,
+  rows: initialRows,
+  starting,
   onCancel,
   onConfirm,
 }: {
   record: MatchRecord;
   order: readonly MovableSkill[];
+  /** Player rows to start from: those of the set, or the last choice of the device for a new match. */
+  rows: number;
+  /** At the start of a new match: what the sheet will look like, before the first touch. */
+  starting: boolean;
   onCancel: () => void;
-  onConfirm: (untracked: ScoutCodeString[], order: MovableSkill[]) => void;
+  onConfirm: (untracked: ScoutCodeString[], order: MovableSkill[], rows: number) => void;
 }) {
   const { m } = useI18n();
   const t = m.live;
   const [hidden, setHidden] = useState<ReadonlySet<ScoutCodeString>>(new Set(record.untracked ?? []));
   const [order, setOrder] = useState<MovableSkill[]>([...initialOrder]);
-  // Two steps, so that each fits the screen: the columns, then the order.
-  const [step, setStep] = useState<1 | 2>(1);
+  const [rows, setRows] = useState(initialRows);
+  // Three steps, so that each fits the screen: the columns, the order, the rows.
+  const STEPS = 3;
+  const [step, setStep] = useState(1);
   return (
     <div className="vr-live-overlay" onKeyDown={(e) => e.key === 'Escape' && onCancel()}>
       <form
@@ -152,15 +162,16 @@ function ColumnsDialog({
         aria-labelledby="vr-live-columns-title"
         onSubmit={(e) => {
           e.preventDefault();
-          if (step === 1) return setStep(2);
-          onConfirm(OPTIONAL_CODES.filter((code) => hidden.has(code)), order);
+          if (step < STEPS) return setStep(step + 1);
+          onConfirm(OPTIONAL_CODES.filter((code) => hidden.has(code)), order, rows);
         }}
       >
-        <p className="vr-dialog-step">{m.guide.stepOf(step, 2)}</p>
-        <h2 id="vr-live-columns-title">{step === 1 ? t.columnsTitle : t.orderTitle}</h2>
+        <p className="vr-dialog-step">{m.guide.stepOf(step, STEPS)}</p>
+        <h2 id="vr-live-columns-title">{step === 1 ? (starting ? t.sheetTitle : t.columnsTitle) : step === 2 ? t.orderTitle : m.formColumns.rowsTitle}</h2>
         {step === 1 ? (
           <>
-            <p>{t.columnsText}</p>
+            {/* At the start, a short introduction instead of the explanation of the columns: the step stays on one screen. */}
+            <p>{starting ? t.sheetText : t.columnsText}</p>
             <ColumnsChoice
               hidden={hidden}
               onChange={setHidden}
@@ -171,15 +182,28 @@ function ColumnsDialog({
               }}
             />
           </>
-        ) : (
+        ) : step === 2 ? (
           <OrderChoice order={order} onChange={setOrder} text={t.orderText} heading={false} />
+        ) : (
+          <>
+            <p>{t.rowsText}</p>
+            <div className="vr-form-rows">
+              <button type="button" className="vr-sub-arrow" aria-label={m.formColumns.fewerRows} disabled={rows <= MIN_PLAYER_ROWS} onClick={() => setRows(rows - 1)}>
+                −
+              </button>
+              <output aria-live="polite">{m.formColumns.rowsCount(rows)}</output>
+              <button type="button" className="vr-sub-arrow" aria-label={m.formColumns.moreRows} disabled={rows >= MAX_PLAYER_ROWS} onClick={() => setRows(rows + 1)}>
+                +
+              </button>
+            </div>
+          </>
         )}
         <div className="vr-live-dialog-actions">
-          <button type="button" className="vr-btn vr-btn-secondary" onClick={step === 1 ? onCancel : () => setStep(1)}>
-            {step === 1 ? t.back : m.guide.back}
+          <button type="button" className="vr-btn vr-btn-secondary" onClick={step === 1 ? onCancel : () => setStep(step - 1)}>
+            {step === 1 ? (starting ? t.sheetSkip : t.back) : m.guide.back}
           </button>
           <button type="submit" className="vr-btn vr-live-primary">
-            {step === 1 ? m.guide.next : t.save}
+            {step < STEPS ? m.guide.next : t.save}
           </button>
         </div>
       </form>
@@ -490,6 +514,8 @@ export function LiveSheetView({ id }: { id: string }) {
   // 'first': a new match, the details are asked before scouting.
   const [editing, setEditing] = useState<'first' | 'edit' | null>(null);
   const [choosingColumns, setChoosingColumns] = useState(false);
+  // A new match: the sheet is set up right after the details, before the lineup and the note on the two ways of scouting.
+  const [settingUp, setSettingUp] = useState(false);
   const [order, setOrder] = useState<MovableSkill[]>(lastOrder);
   const [rotate, setRotate] = useState(initialRotate);
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -853,12 +879,15 @@ export function LiveSheetView({ id }: { id: string }) {
           onCancel={() => setEditing(null)}
           onConfirm={(details) => {
             setRecord(setMatchDetails(record, details));
-            if (editing === 'first') openScoutModeNote();
+            if (editing === 'first') {
+              setSettingUp(true);
+              setChoosingColumns(true);
+            }
             setEditing(null);
           }}
         />
       )}
-      {(choosingLineup || (needsLineup && !editing && !closing)) && (
+      {(choosingLineup || (needsLineup && !editing && !closing && !choosingColumns)) && (
         <LineupDialog
           key={`lineup-${view}`}
           set={view}
@@ -904,14 +933,27 @@ export function LiveSheetView({ id }: { id: string }) {
         <ColumnsDialog
           record={record}
           order={order}
-          onCancel={() => setChoosingColumns(false)}
-          onConfirm={(codes, nextOrder) => {
+          rows={settingUp ? lastRows() : set.rows.filter((r) => r.kind === 'player').length}
+          starting={settingUp}
+          onCancel={() => {
+            setChoosingColumns(false);
+            if (settingUp) {
+              setSettingUp(false);
+              openScoutModeNote();
+            }
+          }}
+          onConfirm={(codes, nextOrder, rows) => {
             setOrder(nextOrder);
             rememberOrder(nextOrder);
+            rememberRows(rows);
             const { untracked: _, ...rest } = record;
-            setRecord(codes.length ? { ...rest, untracked: codes } : rest);
+            setRecord(setPlayerRows(codes.length ? { ...rest, untracked: codes } : rest, view, rows));
             rememberUntracked(codes);
             setChoosingColumns(false);
+            if (settingUp) {
+              setSettingUp(false);
+              openScoutModeNote();
+            }
           }}
         />
       )}
