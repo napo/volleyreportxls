@@ -10,6 +10,7 @@ dalla carta al report della gara della propria squadra di volley
 Evoluzione web di VolleyReportXLS: si rileva la partita a penna su un modulo A4 stampato dall'app, si fotografa il foglio e si ottengono tabellino e statistiche. Tutto viene elaborato sul dispositivo (local first).
 
 - Versione web: https://report.volleyserve.it · app per Windows, macOS, Linux e Android nelle [release](https://github.com/napo/volleyreportxls/releases/latest)
+- Novità di ogni versione, in inglese: [CHANGELOG.md](CHANGELOG.md)
 
 ## Cosa fa
 
