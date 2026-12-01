@@ -4,10 +4,13 @@
 
 // Sets the app version everywhere it is stored (package.json is the source of truth).
 // Usage: npm run release:version -- <patch|minor|major|X.Y.Z>
-// It only edits files: commit, tag (vX.Y.Z) and push are a separate, confirmed step (docs/builds.md).
+// It only edits files, and writes CHANGELOG.md again (scripts/changelog.mjs) from docs/releases:
+// the notes of the new version must be there first, with their English part.
+// Commit, tag (vX.Y.Z) and push are a separate, confirmed step (docs/builds.md).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const file = (path) => join(root, path);
@@ -23,6 +26,12 @@ const next =
   : /^\d+\.\d+\.\d+$/.test(arg) ? arg
   : null;
 if (!next) throw Error(`invalid version "${arg}"`);
+
+// The changelog needs the notes of the new version: checked before anything is changed.
+const notes = file(`docs/releases/v${next}.md`);
+if (!existsSync(notes) || !/^#+ English\s*$/m.test(readFileSync(notes, 'utf8'))) {
+  throw Error(`write docs/releases/v${next}.md first, in Italian and with an "## English" part: CHANGELOG.md is made from it`);
+}
 
 const updateJson = (path, update) => {
   const data = JSON.parse(readFileSync(file(path), 'utf8'));
@@ -43,3 +52,4 @@ if (existsSync(file('src-tauri/Cargo.lock'))) {
   updateText('src-tauri/Cargo.lock', /(name = "volleyreport"\nversion = )".*"/, `$1"${next}"`);
 }
 console.log(`${current} -> ${next}`);
+execFileSync(process.execPath, [file('scripts/changelog.mjs')], { stdio: 'inherit' });

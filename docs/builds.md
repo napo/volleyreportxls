@@ -18,14 +18,15 @@ VolleyReport è distribuito come versione web (https://report.volleyserve.it) e 
 
 Una nuova versione si pubblica **solo su proposta e con conferma esplicita del maintainer**:
 
-1. Si preparano tutorial, note di rilascio in `docs/releases/vX.Y.Z.md` e controlli (REUSE, versione, TypeScript, test e build). Il workflow usa le note curate, se presenti, insieme al riepilogo automatico di GitHub. Si propone il tipo di versione (`patch` per correzioni, `minor` per nuove funzioni, `major` per cambi incompatibili) e il contenuto della release.
+1. Si preparano tutorial, note di rilascio in `docs/releases/vX.Y.Z.md` e controlli (REUSE, versione, TypeScript, test e build). Le note sono **obbligatorie**, in italiano con una parte `## English`: da quella si costruisce `CHANGELOG.md`, per chi usa l'app. Il workflow usa le note curate insieme al riepilogo automatico di GitHub. Si propone il tipo di versione (`patch` per correzioni, `minor` per nuove funzioni, `major` per cambi incompatibili) e il contenuto della release.
 2. Dopo la conferma:
    ```bash
-   npm run release:version -- minor      # oppure patch / major / X.Y.Z
+   npm run release:version -- minor      # oppure patch / major / X.Y.Z; rigenera anche CHANGELOG.md
    git add -A && git commit -m "Release vX.Y.Z"
    git tag -a vX.Y.Z -m "VolleyReport vX.Y.Z"
    git push origin main --follow-tags
    ```
+   `release:version` si ferma prima di cambiare qualcosa se mancano le note della nuova versione o la loro parte inglese. `npm run changelog` rigenera `CHANGELOG.md` da solo, per esempio dopo aver corretto le note di una versione passata; le versioni senza note (fino alla v0.13.1) hanno il riassunto dentro `scripts/changelog.mjs`.
 3. Il push del tag avvia due workflow:
    - **Build applicazioni** (`.github/workflows/build-apps.yml`): installer per tutte le piattaforme, poi la **GitHub Release** `vX.Y.Z` con i pacchetti, le firme e `latest.json`;
    - **Versione web** (`.github/workflows/deploy-pages.yml`): pubblica la stessa versione su GitHub Pages.

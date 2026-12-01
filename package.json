@@ -19,7 +19,8 @@
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "android:build": "tauri android build",
-    "release:version": "node scripts/bump-version.mjs"
+    "release:version": "node scripts/bump-version.mjs",
+    "changelog": "node scripts/changelog.mjs"
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.3.0",
