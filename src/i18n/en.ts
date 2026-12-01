@@ -587,7 +587,7 @@ export const en: Messages = {
       '+': 'positive (poor opponent reception: predictable ball, obvious outside attack or high ball)',
       '!': 'pressuring (negative opponent reception: only high sets or a forced quick)',
       '-': 'easy (perfect or positive opponent reception: the opponent can run good attack combinations)',
-      '/': 'half point (the opponent’s reception goes straight into our court)',
+      '/': 'straight back (the ball comes back into our court before the opponent can play more than one touch)',
       '=': 'error (net, out, foot fault)',
     },
     R: {
@@ -595,7 +595,7 @@ export const en: Messages = {
       '+': 'positive (good control, a good attack combination can be played)',
       '!': 'negative / forced (setter limited: only high sets or a forced quick)',
       '-': 'poor (predictable ball, obvious outside attack or high ball)',
-      '/': 'error / free ball (ball sent straight to the opponent’s court without an attack)',
+      '/': 'unplayable (reception sent straight into the opponent’s court)',
       '=': 'aced (direct point for the server)',
     },
     A: {
@@ -1005,7 +1005,7 @@ export const en: Messages = {
           {
             id: 'colours',
             q: 'Why does the same symbol have different colours across skills?',
-            a: ['The colour shows the place from the most to the least favourable rating, and the order depends on the skill: serve # / + ! - =, the others # + ! - / =. For example / is light green in serve, where it is a half point, and orange in reception.'],
+            a: ['The colour shows the place from the most to the least favourable rating, and the order depends on the skill: serve # / + ! - =, the others # + ! - / =. For example / is light green in serve, where the ball comes straight back into our court, and orange in reception.'],
           },
           {
             id: 'oneSet',
@@ -1197,8 +1197,8 @@ export const en: Messages = {
     shirtAndName: 'No. and name',
     libero: 'Libero',
     evaluationCaptions: {
-      B: { '#': 'Ace', '+': 'Positive', '!': 'Forcing', '-': 'Easy', '/': 'Over-|pass', '=': 'Error' },
-      R: { '#': 'Perfect', '+': 'Positive', '!': 'Forced', '-': 'Poor', '/': 'Over-|pass', '=': 'Ace|against' },
+      B: { '#': 'Ace', '+': 'Positive', '!': 'Forcing', '-': 'Easy', '/': 'Straight|back', '=': 'Error' },
+      R: { '#': 'Perfect', '+': 'Positive', '!': 'Forced', '-': 'Poor', '/': 'Unplay-|able', '=': 'Ace|against' },
       A: { '#': 'Kill', '+': 'Positive', '!': 'Block|covered', '-': 'Easy|dig', '/': 'Blocked', '=': 'Error' },
       M: { '#': 'Point', '+': 'Our|replay', '!': 'Opp.|cover', '-': 'Opp.|replay', '/': 'Net|fault', '=': 'Error' },
       P: { '=': 'Fault' },

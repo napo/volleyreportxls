@@ -93,7 +93,7 @@ Un codice è **lettera del fondamentale + simbolo di valutazione**. Le lettere s
 | `+` | positiva (l'avversario riceve `-`, una sola possibilità d'attacco) | positiva (nei 3 m, non tutte le combinazioni) | positivo (difeso con difficoltà, rigiochiamo noi) | positivo (toccata e rigiocabile da noi) | — |
 | `!` | personalizzabile | personalizzabile | murato ma ripreso dalla nostra copertura | murato ma ripreso dall'avversario | — |
 | `-` | scadente (l'avversario riceve `#`/`+`) | scadente (un solo attacco obbligato) | scadente (difeso facilmente) | scadente (rigiocabile dall'avversario) | — |
-| `/` | mezzo punto (la ricezione avversaria torna nel nostro campo) | molto scadente (palla nel campo avversario) | murato (punto avversario) | invasione (punto avversario) | — |
+| `/` | torna subito (la palla torna nel nostro campo senza che gli avversari possano fare più di un tocco) | non giocabile (ricezione mandata direttamente nel campo avversario) | murato (punto avversario) | invasione (punto avversario) | — |
 | `=` | errata | errata (ace subito) | errato (fuori, rete, invasione) | errato (mani fuori, rete, palla a terra) | fallo fischiato dall'arbitro sul secondo tocco (doppia, trattenuta), per qualsiasi ruolo |
 
 **Free ball** (`F`, aggiunta su decisione di progetto, significati DataVolley; nel vocabolario ma non sul modulo né nell'inserimento manuale): `#` offre al palleggiatore tutte le combinazioni; `+` il palleggiatore può servire tutti gli attaccanti, ma non agevolmente; `-` il palleggio può dare solo palla alta; `/` free ball di là o impossibile costruire un attacco; `=` errore.
@@ -271,7 +271,7 @@ Il **voto aggiuntivo del palleggiatore** (attacchi della squadra dopo ricezione 
     - Le verifiche di accessibilità segnalano contrasto basso sul bianco per i colori chiari e i due verdi chiari (`+`, `!`) vicini tra loro. I valori restano sempre leggibili con le etichette nei segmenti, la legenda, il tooltip e la tabella "Mostra i dati".
     - Le linee dell'andamento per set, che non indicano bene o male, usano blu `#1876A1` e arancio `#E96E23` del logo.
   - **Leggibilità**:
-    - tooltip con valore e significato del codice per fondamentale; il colore segue l'ordine DataVolley del simbolo, ma in battuta `/` è un "mezzo punto" positivo e il tooltip lo dice;
+    - tooltip con valore e significato del codice per fondamentale; il colore segue l'ordine DataVolley del simbolo, ma in battuta `/` (la palla torna subito nel nostro campo) è positivo e il tooltip lo dice;
     - "Mostra i dati" sotto ogni grafico, con la tabella dei valori;
     - legende HTML che vanno a capo;
     - etichette dentro i segmenti solo se c'entrano.

@@ -972,7 +972,7 @@ export const it = {
           {
             id: 'colours',
             q: 'Perché lo stesso simbolo ha colori diversi tra i fondamentali?',
-            a: ['Il colore indica la posizione dalla valutazione più favorevole alla meno favorevole, e l’ordine dipende dal fondamentale: in battuta è # / + ! - =, negli altri # + ! - / =. Per esempio / è verde chiaro in battuta, dove è un mezzo punto, e arancione in ricezione.'],
+            a: ['Il colore indica la posizione dalla valutazione più favorevole alla meno favorevole, e l’ordine dipende dal fondamentale: in battuta è # / + ! - =, negli altri # + ! - / =. Per esempio / è verde chiaro in battuta, dove la palla torna subito nel nostro campo, e arancione in ricezione.'],
           },
           {
             id: 'oneSet',
@@ -1165,8 +1165,8 @@ export const it = {
     shirtAndName: 'N° e nome',
     libero: 'Libero',
     evaluationCaptions: {
-      B: { '#': 'Ace', '+': 'Positiva', '!': 'Forz.', '-': 'Facile', '/': 'Mezzo|punto', '=': 'Errore' },
-      R: { '#': 'Perfetta', '+': 'Positiva', '!': 'Negativa|forzata', '-': 'Insuff.', '/': 'Palla|di là', '=': 'Ace|subito' },
+      B: { '#': 'Ace', '+': 'Positiva', '!': 'Forz.', '-': 'Facile', '/': 'Torna|subito', '=': 'Errore' },
+      R: { '#': 'Perfetta', '+': 'Positiva', '!': 'Negativa|forzata', '-': 'Insuff.', '/': 'Non|giocabile', '=': 'Ace|subito' },
       A: { '#': 'Vincente', '+': 'Positivo', '!': 'Murato|coperto', '-': 'Difeso|facile', '/': 'Murato', '=': 'Errore' },
       M: { '#': 'Punto', '+': 'Rigioco|nostro', '!': 'Coperto|avvers.', '-': 'Rigioco|avvers.', '/': 'Fallo|invas.', '=': 'Errore' },
       P: { '=': 'Fallo' },
