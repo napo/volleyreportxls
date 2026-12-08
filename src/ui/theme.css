@@ -5509,3 +5509,18 @@ output.vr-sub-name {
     font-size: 1.1rem;
   }
 }
+
+.vr-matches li > input[type='checkbox'] {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.vr-matches li > a {
+  flex: 1 1 14rem;
+}
+
+.vr-match-select {
+  align-items: center;
+  margin: 0.5rem 0;
+}

@@ -13,6 +13,18 @@ Version numbers: the middle number changes when something new arrives, the last 
 
 Detailed notes in Italian and English for each version are in [docs/releases](docs/releases).
 
+## 0.27.1 — 2026-12-08
+
+#### Match list
+
+- **Selection**: every match has a checkbox, and "Select all" picks the ones you see (also with a filter on). With one or more matches selected, "Export selected" and "Delete selected" appear: the export creates a single .vrp file with all the chosen matches, and deleting asks for one confirmation.
+- **"Export" on each row**: a single button; when tapped, ".vrp" and ".dvw" appear to choose the format.
+
+#### Guide and FAQ
+
+- The guide explains, for paper and for digital, that the opponent’s points and errors can be recorded too: the "Opponent" strip on the form and the "Record the opponent’s points and errors" option in "Sheet".
+- The FAQ and documentation about DVW remind that the file exists to synchronise the actions with the video in OpenVolleyScout (scout.volleyserve.it). Texts in Italian, English and German.
+
 ## 0.27.0 — 2026-12-08
 
 #### Opponent points and errors

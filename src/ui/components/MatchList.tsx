@@ -23,6 +23,8 @@ export function MatchList() {
   const { archive, error, revision } = useArchive();
   const [matches, setMatches] = useState<MatchRecord[] | null>(null);
   const [message, setMessage] = useState<{ text: string; warning?: boolean } | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [exportOpen, setExportOpen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<MatchSort>(DEFAULT_SORT);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -60,6 +62,28 @@ export function MatchList() {
     if (!archive || !window.confirm(t.confirmDelete(title(r, m)))) return;
     await archive.deleteMatch(r.id);
     setMessage({ text: t.deleted(title(r, m)) });
+    reload();
+  };
+
+  const chosen = (matches ?? []).filter((r) => selected.has(r.id));
+  const allShown = rows.length > 0 && rows.every((x) => selected.has(x.record.id));
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const toggleAll = () =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const x of rows) allShown ? next.delete(x.record.id) : next.add(x.record.id);
+      return next;
+    });
+  const removeChosen = async () => {
+    if (!archive || chosen.length === 0 || !window.confirm(t.confirmDeleteMany(chosen.length))) return;
+    for (const r of chosen) await archive.deleteMatch(r.id);
+    setSelected(new Set());
+    setMessage({ text: t.deletedMany(chosen.length) });
     reload();
   };
 
@@ -103,11 +127,6 @@ export function MatchList() {
           <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" onClick={() => fileInput.current?.click()} disabled={!archive}>
             {t.import}
           </button>
-          {matches && matches.length > 1 && (
-            <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" onClick={() => exportAll(matches)}>
-              {t.exportAll}
-            </button>
-          )}
           <input ref={fileInput} type="file" accept=".vrp,application/zip" hidden onChange={(e) => importFile(e.target.files?.[0])} />
         </div>
       </div>
@@ -124,6 +143,21 @@ export function MatchList() {
             <span>{t.filter}</span>
             <input type="search" value={query} placeholder={t.filterPlaceholder} onChange={(e) => setQuery(e.target.value)} />
           </label>
+          <div className="vr-actions start vr-match-select">
+            <label className="vr-check">
+              <input type="checkbox" checked={allShown} onChange={toggleAll} /> {t.selectAll}
+            </label>
+            {chosen.length > 0 && (
+              <>
+                <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" onClick={() => exportAll(chosen)}>
+                  {t.exportSelected(chosen.length)}
+                </button>
+                <button type="button" className="vr-btn vr-btn-secondary vr-btn-small vr-btn-danger" onClick={removeChosen}>
+                  {t.deleteSelected(chosen.length)}
+                </button>
+              </>
+            )}
+          </div>
           <div className="vr-match-sort" role="group" aria-label={t.sortBy}>
             <span>{t.sortBy}</span>
             {MATCH_COLUMNS.map((c) => {
@@ -139,6 +173,7 @@ export function MatchList() {
           <ul className="vr-matches">
             {rows.map(({ record: r, cells }) => (
               <li key={r.id}>
+                <input type="checkbox" aria-label={`${t.selectOne}: ${cells.match}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                 <a href={href('partita', r.id)}>
                   <strong>{cells.match}</strong>
                   <span>{[cells.competition, cells.date, matchResult(r)].filter(Boolean).join(' · ')}</span>
@@ -159,14 +194,20 @@ export function MatchList() {
                     {t.edit}
                   </a>
                   {hasDvwData(r) ? (
-                    <span className="vr-actions start" role="group" aria-label={t.export}>
-                      <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.vrpHint} onClick={() => exportAll([r])}>
-                        .vrp
+                    exportOpen === r.id ? (
+                      <span className="vr-actions start" role="group" aria-label={t.export}>
+                        <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.vrpHint} onClick={() => { setExportOpen(null); exportAll([r]); }}>
+                          .vrp
+                        </button>
+                        <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.dvwHint} onClick={() => { setExportOpen(null); exportOneDvw(r); }}>
+                          .dvw
+                        </button>
+                      </span>
+                    ) : (
+                      <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" aria-expanded="false" onClick={() => setExportOpen(r.id)}>
+                        {t.export}
                       </button>
-                      <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.dvwHint} onClick={() => exportOneDvw(r)}>
-                        .dvw
-                      </button>
-                    </span>
+                    )
                   ) : (
                     <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.noDvwHint} onClick={() => exportAll([r])}>
                       {t.export}

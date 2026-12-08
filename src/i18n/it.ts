@@ -62,7 +62,7 @@ export const it = {
     steps: [
       {
         title: 'Prendi il modulo',
-        text: 'Scarica il modulo e stampa una copia per set, più qualche foglio di scorta. Le descrizioni sotto i simboli spiegano le valutazioni; i colori, gli stessi dei grafici, sono un aiuto e il foglio si può stampare anche in bianco e nero.',
+        text: 'Scarica il modulo e stampa una copia per set, più qualche foglio di scorta. Le descrizioni sotto i simboli spiegano le valutazioni; i colori, gli stessi dei grafici, sono un aiuto e il foglio si può stampare anche in bianco e nero. Vuoi anche i punti e gli errori dell’avversario? Nel download aggiungi la striscia Avversari, facoltativa.',
         alt: 'Modulo v8 vuoto: battuta, muro, attacco, ricezione e falli di alzata; simboli con descrizioni e intestazioni colorate dalla più favorevole alla meno favorevole; righe alternate bianche e grigie.',
       },
       {
@@ -90,8 +90,8 @@ export const it = {
     customForm: {
       eyebrow: 'Se vuoi',
       title: 'Un modulo più semplice',
-      text: 'Se non rilevi tutte le valutazioni, toccando "Scarica il modulo" togli le colonne "!" e "/" che non ti servono, fondamentale per fondamentale. Le altre colonne si allargano e i pallini diventano ovali, più facili da riempire. Nel secondo passo puoi cambiare l’ordine dei fondamentali, da sinistra a destra; l’alzata resta in fondo. Il codice QR del foglio ricorda colonne tolte e ordine: non scriverci sopra, così la foto si legge da sola. Con tutte le colonne selezionate scarichi il modulo standard.',
-      alt: 'I due passi del download: le valutazioni "!" tolte e la ricezione spostata al primo posto; il modulo che ne risulta inizia con la ricezione, con colonne più larghe e pallini ovali',
+      text: 'Se non rilevi tutte le valutazioni, toccando "Scarica il modulo" togli le colonne "!" e "/" che non ti servono, fondamentale per fondamentale. Le altre colonne si allargano e i pallini diventano ovali, più facili da riempire. Nel secondo passo puoi cambiare l’ordine dei fondamentali, da sinistra a destra; l’alzata resta in fondo. Il codice QR del foglio ricorda colonne tolte e ordine: non scriverci sopra, così la foto si legge da sola. Con tutte le colonne selezionate scarichi il modulo standard. Nel terzo passo puoi aggiungere la striscia Avversari: in basso a destra del foglio, con un pallino per ogni # (punto dell’avversario) e per ogni = (errore dell’avversario). L’app li legge dalla foto e li conta nel punteggio.',
+      alt: 'I due passi del download: le valutazioni "!" tolte e la ricezione spostata al primo posto; il modulo che ne risulta inizia con la ricezione, con colonne più larghe e pallini ovali Con la striscia Avversari in basso a destra.',
     },
     /** After the last step: the report shared with a link. */
     share: {
@@ -140,7 +140,7 @@ export const it = {
     mode: {
       title: 'Puoi rilevare con la griglia o con il tastierino',
       gridText: 'La griglia non è altro che la replica del foglio: tocchi la casella giusta per aggiungere un segno.',
-      keypadText: 'Il tastierino compila il foglio senza doverti muovere sulla griglia. Richiede di inserire la formazione e mostra le statistiche in tempo reale.',
+      keypadText: 'Il tastierino compila il foglio senza doverti muovere sulla griglia. Richiede di inserire la formazione e mostra le statistiche in tempo reale. Per registrare anche punti ed errori dell’avversario, in "Foglio" spunta "Registra punti ed errori dell’avversario": compare il tasto "Avversario" per toccarli.',
       gridAlt: 'La griglia: la replica del foglio di rilevazione, con una riga per atleta',
       keypadAlt: 'Il tastierino su uno smartphone: i numeri in campo, i fondamentali e le valutazioni',
       dontShow: 'Non mostrare più questo messaggio',
@@ -155,6 +155,12 @@ export const it = {
     newManual: 'Nuova partita (inserimento manuale)',
     import: 'Importa (.vrp)',
     exportAll: 'Esporta tutte',
+    selectAll: 'Seleziona tutte',
+    selectOne: 'Seleziona',
+    exportSelected: (n: number) => `Esporta selezionate (${n})`,
+    deleteSelected: (n: number) => `Elimina selezionate (${n})`,
+    confirmDeleteMany: (n: number) => `Eliminare ${n} partite dall’archivio del dispositivo? Se non le hai esportate, non si potranno recuperare.`,
+    deletedMany: (n: number) => `${n} partite eliminate.`,
     noArchive: 'L’archivio del dispositivo non è disponibile in questo browser (per esempio in navigazione privata).',
     none: 'Nessuna partita salvata.',
     filter: 'Filtra',
@@ -892,7 +898,7 @@ export const it = {
             id: 'video',
             q: 'Posso rivedere al video le azioni rilevate? (file DVW)',
             a: [
-              'Sì, con OpenVolleyScout. Quando i tocchi sono inseriti sullo schermo (tastierino o griglia), l’app ne conserva l’ordine e l’orario. Nel tabellino trovi "Scarica dati in DVW": scarica il file DataVolley (.dvw). Importa il file in OpenVolleyScout per elaborarlo, poi associa il video e indica dove si trova il primo tocco. Da lì filtri le azioni, per esempio tutte le battute sbagliate di un numero, e le rivedi una dopo l’altra.',
+              'Sì, con OpenVolleyScout. Quando i tocchi sono inseriti sullo schermo (tastierino o griglia), l’app ne conserva l’ordine e l’orario. Nel tabellino trovi "Scarica dati in DVW": scarica il file DataVolley (.dvw). Importa il file in OpenVolleyScout per elaborarlo, poi associa il video e indica dove si trova il primo tocco. Da lì filtri le azioni, per esempio tutte le battute sbagliate di un numero, e le rivedi una dopo l’altra. Il file serve proprio a sincronizzare le azioni con il video: OpenVolleyScout (https://scout.volleyserve.it) le aggancia alle immagini a partire dal primo tocco.',
               'Nel file c’è solo la tua squadra. Il punteggio scambio per scambio è ricostruito dall’ordine dei tocchi: perché torni con quello vero servono tutte le battute e tutte le ricezioni, inserite nell’ordine in cui avvengono. Dopo il download l’app dice, set per set, il punteggio ricostruito e se è diverso da quello scritto.',
               'L’orario è quello del tocco sullo schermo, qualche secondo dopo l’azione: in OpenVolleyScout si compensa con il ritardo per fondamentale e con il margine prima della clip. I fogli di carta e le partite rilevate prima di questa versione non hanno un ordine dei tocchi e non si possono esportare.',
             ],
@@ -986,7 +992,7 @@ export const it = {
             id: 'dvw',
             q: 'Cos’è "Scarica dati in DVW" e quando compare?',
             a: [
-              'È il file DataVolley (.dvw) della partita, con i tocchi nell’ordine in cui li hai inseriti e il loro orario. Lo importi in OpenVolleyScout, programma libero dello stesso autore, per associare il video e rivedere le azioni filtrate per fondamentale, numero e valutazione.',
+              'È il file DataVolley (.dvw) della partita, con i tocchi nell’ordine in cui li hai inseriti e il loro orario. Lo importi in OpenVolleyScout, programma libero dello stesso autore, per associare il video e rivedere le azioni filtrate per fondamentale, numero e valutazione. Per agganciare le azioni al video usa OpenVolleyScout: https://scout.volleyserve.it.',
               'Compare in fondo al tabellino solo per le partite rilevate sullo schermo, con il tastierino o con la griglia, da questa versione in poi: i fogli di carta e le partite precedenti non hanno l’ordine dei tocchi. Non compare nei tabellini aperti da un link di condivisione.',
               'Nel file c’è solo la tua squadra. Il punteggio scambio per scambio è ricostruito dall’ordine dei tocchi e chi alza è dedotto: prima del download puoi confermarlo o cambiarlo per ogni set. Dopo il download l’app dice, set per set, i tocchi esportati, il punteggio ricostruito e se è diverso da quello scritto.',
             ],

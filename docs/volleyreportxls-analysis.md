@@ -572,6 +572,8 @@ La griglia (§15, fase 7b) riproduce il foglio come contatori; il tastierino, pe
 
 `matches/dvw.ts` produce un file `.dvw` dai tocchi inseriti sullo schermo, scaricabile dal tabellino ("Scarica dati in DVW"). OpenVolleyScout lo importa: lì si associa il video, si indica il primo tocco e si filtrano le azioni.
 
+**Aggancio all'analisi video.** Il file esiste per sincronizzare le azioni con il video: in [OpenVolleyScout](https://scout.volleyserve.it) si associa la registrazione, si indica il primo tocco e ogni azione del file viene agganciata al suo istante (l'orario di ogni tocco è relativo al primo). Senza questo passaggio le azioni filtrate non sarebbero rivedibili sulle immagini.
+
 - **Contenuto**: solo la squadra rilevata (l'avversaria per nome), rosa, formazioni per zona, cambi, tocchi con orario e secondi dal primo tocco (tempo video).
 - **Scambi e punteggio ricostruiti**: uno scambio inizia con una nostra battuta o ricezione; lo chiude un tocco decisivo (`B#`, `A#`, `M#` per noi; `B=`, `R=`, `A=`, `A/`, `M=`, `M/`, `P=` per l'avversaria) oppure lo rivela l'inizio dello scambio successivo. Una nostra battuta dopo uno scambio perso indica un errore in battuta avversario: punto nostro senza tocchi. Un cambio si scrive prima dello scambio in cui chi entra tocca il primo pallone.
 - **Palleggiatore**: dedotto tra i sei in campo (chi non riceve e attacca meno, sui conteggi della partita), proposto alla chiusura del set e prima del download, dove si conferma o si cambia; la scelta resta nella partita.

@@ -63,7 +63,7 @@ export const de: Messages = {
     steps: [
       {
         title: 'Den Bogen besorgen',
-        text: 'Lade den Bogen herunter und drucke eine Kopie pro Satz sowie ein paar Reservebögen. Die Beschreibungen unter den Symbolen erklären jede Bewertung; die Farben, dieselben wie in den Grafiken, sind eine zusätzliche Hilfe, und auch der Schwarz-Weiß-Druck funktioniert.',
+        text: 'Lade den Bogen herunter und drucke eine Kopie pro Satz sowie ein paar Reservebögen. Die Beschreibungen unter den Symbolen erklären jede Bewertung; die Farben, dieselben wie in den Grafiken, sind eine zusätzliche Hilfe, und auch der Schwarz-Weiß-Druck funktioniert. Möchtest du auch Punkte und Fehler des Gegners erfassen? Füge beim Download den optionalen Streifen Gegner hinzu.',
         alt: 'Leerer Bogen v8: Aufschlag-, Block-, Angriffs-, Annahme- und Zuspielfehler; Symbole mit Beschreibungen und Spaltenköpfe von der günstigsten bis zur ungünstigsten Bewertung eingefärbt; Zeilen abwechselnd weiß und grau.',
       },
       {
@@ -92,8 +92,8 @@ export const de: Messages = {
     customForm: {
       eyebrow: 'Wenn du möchtest',
       title: 'Ein einfacherer Bogen',
-      text: 'Wenn du nicht jede Bewertung erfasst, entfernst du mit "Bogen herunterladen" die Spalten "!" und "/", die du nicht brauchst, Fertigkeit für Fertigkeit. Die übrigen Spalten werden breiter und die Kreise zu Ovalen, die sich leichter ausfüllen lassen. Im zweiten Schritt kannst du die Reihenfolge der Fertigkeiten von links nach rechts ändern; Zuspielfehler bleiben zuletzt. Der QR-Code des Bogens merkt sich die entfernten Spalten und die Reihenfolge: Schreibe nicht darauf, dann wird das Foto automatisch gelesen. Mit allen ausgewählten Spalten lädst du den Standardbogen herunter.',
-      alt: 'Die zwei Download-Schritte: die Bewertungen "!" entfernt und die Annahme an den Anfang gesetzt; der entstandene Bogen beginnt mit der Annahme, mit breiteren Spalten und ovalen Kreisen',
+      text: 'Wenn du nicht jede Bewertung erfasst, entfernst du mit "Bogen herunterladen" die Spalten "!" und "/", die du nicht brauchst, Fertigkeit für Fertigkeit. Die übrigen Spalten werden breiter und die Kreise zu Ovalen, die sich leichter ausfüllen lassen. Im zweiten Schritt kannst du die Reihenfolge der Fertigkeiten von links nach rechts ändern; Zuspielfehler bleiben zuletzt. Der QR-Code des Bogens merkt sich die entfernten Spalten und die Reihenfolge: Schreibe nicht darauf, dann wird das Foto automatisch gelesen. Mit allen ausgewählten Spalten lädst du den Standardbogen herunter. Im dritten Schritt kannst du den Streifen Gegner hinzufügen: unten rechts auf dem Bogen, mit einem Kreis für jedes # (Punkt des Gegners) und jedes = (Fehler des Gegners). Die App liest sie vom Foto und zählt sie im Ergebnis mit.',
+      alt: 'Die zwei Download-Schritte: die Bewertungen "!" entfernt und die Annahme an den Anfang gesetzt; der entstandene Bogen beginnt mit der Annahme, mit breiteren Spalten und ovalen Kreisen Mit dem Streifen Gegner unten rechts.',
     },
     /** After the last step: the report shared with a link. */
     share: {
@@ -140,7 +140,7 @@ export const de: Messages = {
     mode: {
       title: 'Du kannst mit dem Raster oder mit dem Tastenfeld scouten',
       gridText: 'Das Raster ist schlicht ein Abbild des Bogens: Tippe auf das richtige Feld, um eine Markierung hinzuzufügen.',
-      keypadText: 'Das Tastenfeld füllt den Bogen aus, ohne dass du dich über das Raster bewegen musst. Es braucht die Aufstellung und zeigt Live-Statistiken.',
+      keypadText: 'Das Tastenfeld füllt den Bogen aus, ohne dass du dich über das Raster bewegen musst. Es braucht die Aufstellung und zeigt Live-Statistiken. Um auch Punkte und Fehler des Gegners zu erfassen, hake in "Bogen" "Punkte und Fehler des Gegners erfassen" an: Es erscheint die Taste "Gegner" zum Antippen.',
       gridAlt: 'Das Raster: ein Abbild des Scouting-Bogens, eine Zeile pro Spielende',
       keypadAlt: 'Das Tastenfeld auf einem Smartphone: die Nummern auf dem Feld, die Fertigkeiten und die Bewertungen',
       dontShow: 'Diese Meldung nicht mehr anzeigen',
@@ -155,6 +155,12 @@ export const de: Messages = {
     newManual: 'Neues Spiel (manuelle Eingabe)',
     import: 'Importieren (.vrp)',
     exportAll: 'Alle exportieren',
+    selectAll: 'Alle auswählen',
+    selectOne: 'Auswählen',
+    exportSelected: (n: number) => `Ausgewählte exportieren (${n})`,
+    deleteSelected: (n: number) => `Ausgewählte löschen (${n})`,
+    confirmDeleteMany: (n: number) => `${n} Spiele aus dem Archiv dieses Geräts löschen? Wenn du sie nicht exportiert hast, können sie nicht wiederhergestellt werden.`,
+    deletedMany: (n: number) => `${n} Spiele gelöscht.`,
     noArchive: 'Das Archiv des Geräts ist in diesem Browser nicht verfügbar (zum Beispiel im privaten Modus).',
     none: 'Keine gespeicherten Spiele.',
     filter: 'Filter',
@@ -925,7 +931,7 @@ export const de: Messages = {
             id: 'video',
             q: 'Kann ich die gescouteten Aktionen im Video ansehen? (DVW-Datei)',
             a: [
-              'Ja, mit OpenVolleyScout. Wenn die Ballkontakte auf dem Bildschirm eingegeben werden (Tastenfeld oder Raster), behält die App ihre Reihenfolge und Zeit. Im Spielbericht findest du "Daten als DVW herunterladen": Lade die DataVolley-Datei (.dvw) herunter. Importiere die Datei in OpenVolleyScout, um sie zu bearbeiten, verknüpfe dann das Video und markiere, wo der erste Ballkontakt ist. Von dort aus filterst du die Aktionen, zum Beispiel jeden verschlagenen Aufschlag einer Nummer, und siehst sie dir nacheinander an.',
+              'Ja, mit OpenVolleyScout. Wenn die Ballkontakte auf dem Bildschirm eingegeben werden (Tastenfeld oder Raster), behält die App ihre Reihenfolge und Zeit. Im Spielbericht findest du "Daten als DVW herunterladen": Lade die DataVolley-Datei (.dvw) herunter. Importiere die Datei in OpenVolleyScout, um sie zu bearbeiten, verknüpfe dann das Video und markiere, wo der erste Ballkontakt ist. Von dort aus filterst du die Aktionen, zum Beispiel jeden verschlagenen Aufschlag einer Nummer, und siehst sie dir nacheinander an. Die Datei dient genau dazu, die Aktionen mit dem Video zu synchronisieren: OpenVolleyScout (https://scout.volleyserve.it) verknüpft sie ab dem ersten Ballkontakt mit den Aufnahmen.',
               'In der Datei ist nur dein Team. Der Spielstand Ballwechsel für Ballwechsel wird aus der Reihenfolge der Ballkontakte rekonstruiert: Damit er mit dem echten übereinstimmt, müssen jeder Aufschlag und jede Annahme in der Reihenfolge eingegeben werden, in der sie geschehen. Nach dem Download nennt die App Satz für Satz den rekonstruierten Spielstand und ob er vom eingetragenen abweicht.',
               'Die Zeit ist die des Ballkontakts auf dem Bildschirm, einige Sekunden nach der Aktion: In OpenVolleyScout gleichst du das mit der Verzögerung pro Fertigkeit und dem Vorlauf vor dem Clip aus. Papierbögen und vor dieser Version gescoutete Spiele haben keine Reihenfolge der Ballkontakte und können nicht exportiert werden.',
             ],
@@ -1019,7 +1025,7 @@ export const de: Messages = {
             id: 'dvw',
             q: 'Was ist "Daten als DVW herunterladen" und wann erscheint es?',
             a: [
-              'Es ist die DataVolley-Datei (.dvw) des Spiels, mit den Ballkontakten in der Reihenfolge, in der du sie eingegeben hast, und ihrer Zeit. Du importierst sie in OpenVolleyScout, freie Software desselben Autors, um das Video zu verknüpfen und die nach Fertigkeit, Nummer und Bewertung gefilterten Aktionen anzusehen.',
+              'Es ist die DataVolley-Datei (.dvw) des Spiels, mit den Ballkontakten in der Reihenfolge, in der du sie eingegeben hast, und ihrer Zeit. Du importierst sie in OpenVolleyScout, freie Software desselben Autors, um das Video zu verknüpfen und die nach Fertigkeit, Nummer und Bewertung gefilterten Aktionen anzusehen. Um die Aktionen mit dem Video zu verknüpfen, nutze OpenVolleyScout: https://scout.volleyserve.it.',
               'Es erscheint unten im Spielbericht nur bei Spielen, die ab dieser Version auf dem Bildschirm gescoutet wurden, mit Tastenfeld oder Raster: Papierbögen und frühere Spiele haben keine Reihenfolge der Ballkontakte. Es erscheint nicht in Spielberichten, die über einen Teilen-Link geöffnet werden.',
               'In der Datei ist nur dein Team. Der Spielstand Ballwechsel für Ballwechsel wird aus der Reihenfolge der Ballkontakte rekonstruiert, und das Zuspiel wird ermittelt: Vor dem Download kannst du es für jeden Satz bestätigen oder ändern. Nach dem Download nennt die App Satz für Satz die exportierten Ballkontakte, den rekonstruierten Spielstand und ob er vom eingetragenen abweicht.',
             ],

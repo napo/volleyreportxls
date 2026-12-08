@@ -63,7 +63,7 @@ export const en: Messages = {
     steps: [
       {
         title: 'Get the form',
-        text: 'Download the form and print one copy per set, plus a few spare sheets. Descriptions below the symbols explain each rating; the colours, the same as in the charts, are an extra aid and black-and-white printing works too.',
+        text: 'Download the form and print one copy per set, plus a few spare sheets. Descriptions below the symbols explain each rating; the colours, the same as in the charts, are an extra aid and black-and-white printing works too. Want the opponent’s points and errors too? In the download add the optional Opponent strip.',
         alt: 'Empty v8 form: serve, block, attack, reception and setting faults; symbols with descriptions and headers coloured from the most to the least favourable; rows alternately white and grey.',
       },
       {
@@ -92,8 +92,8 @@ export const en: Messages = {
     customForm: {
       eyebrow: 'If you like',
       title: 'A simpler form',
-      text: 'If you do not record every evaluation, tapping "Download the form" remove the "!" and "/" columns you do not need, skill by skill. The other columns get wider and the bubbles become ovals, easier to fill in. In the second step you can change the order of the skills, from left to right; set faults stay last. The QR code of the sheet remembers the columns removed and the order: do not write on it, so the photo is read by itself. With every column selected you download the standard form.',
-      alt: 'The two download steps: the "!" evaluations removed and reception moved first; the resulting form starts with reception, with wider columns and oval bubbles',
+      text: 'If you do not record every evaluation, tapping "Download the form" remove the "!" and "/" columns you do not need, skill by skill. The other columns get wider and the bubbles become ovals, easier to fill in. In the second step you can change the order of the skills, from left to right; set faults stay last. The QR code of the sheet remembers the columns removed and the order: do not write on it, so the photo is read by itself. With every column selected you download the standard form. In the third step you can add the Opponent strip: at the bottom right of the sheet, with a bubble for each # (opponent point) and each = (opponent error). The app reads them from the photo and counts them in the score.',
+      alt: 'The two download steps: the "!" evaluations removed and reception moved first; the resulting form starts with reception, with wider columns and oval bubbles With the Opponent strip at the bottom right.',
     },
     /** After the last step: the report shared with a link. */
     share: {
@@ -140,7 +140,7 @@ export const en: Messages = {
     mode: {
       title: 'You can scout with the grid or with the keypad',
       gridText: 'The grid is simply a replica of the sheet: tap the right cell to add a mark.',
-      keypadText: 'The keypad fills in the sheet without moving over the grid. It needs the lineup and shows live statistics.',
+      keypadText: 'The keypad fills in the sheet without moving over the grid. It needs the lineup and shows live statistics. To record the opponent’s points and errors too, tick "Record the opponent’s points and errors" in "Sheet": the "Opponent" key to tap them appears.',
       gridAlt: 'The grid: a replica of the scouting sheet, one row per athlete',
       keypadAlt: 'The keypad on a smartphone: the numbers on court, the skills and the evaluations',
       dontShow: 'Do not show this message again',
@@ -155,6 +155,12 @@ export const en: Messages = {
     newManual: 'New match (manual entry)',
     import: 'Import (.vrp)',
     exportAll: 'Export all',
+    selectAll: 'Select all',
+    selectOne: 'Select',
+    exportSelected: (n: number) => `Export selected (${n})`,
+    deleteSelected: (n: number) => `Delete selected (${n})`,
+    confirmDeleteMany: (n: number) => `Delete ${n} matches from this device’s archive? If you have not exported them, they cannot be recovered.`,
+    deletedMany: (n: number) => `${n} matches deleted.`,
     noArchive: 'The device archive is not available in this browser (for example in private browsing).',
     none: 'No saved matches.',
     filter: 'Filter',
@@ -925,7 +931,7 @@ export const en: Messages = {
             id: 'video',
             q: 'Can I review the scouted actions on video? (DVW file)',
             a: [
-              'Yes, with OpenVolleyScout. When the touches are entered on the screen (keypad or grid), the app keeps their order and time. On the scoresheet you find "Download data in DVW": download the DataVolley file (.dvw). Import the file into OpenVolleyScout to process it, then link the video and mark where the first touch is. From there you filter the actions, for example every missed serve of a number, and review them one after the other.',
+              'Yes, with OpenVolleyScout. When the touches are entered on the screen (keypad or grid), the app keeps their order and time. On the scoresheet you find "Download data in DVW": download the DataVolley file (.dvw). Import the file into OpenVolleyScout to process it, then link the video and mark where the first touch is. From there you filter the actions, for example every missed serve of a number, and review them one after the other. The file exists to synchronise the actions with the video: OpenVolleyScout (https://scout.volleyserve.it) links them to the footage starting from the first touch.',
               'Only your team is in the file. The score rally by rally is rebuilt from the order of the touches: for it to match the real one, every serve and every reception must be entered, in the order they happen. After the download the app tells, set by set, the rebuilt score and whether it differs from the one written.',
               'The time is that of the touch on the screen, a few seconds after the action: in OpenVolleyScout you make up for it with the delay per skill and the padding before the clip. Paper sheets and matches scouted before this version have no order of the touches and cannot be exported.',
             ],
@@ -1019,7 +1025,7 @@ export const en: Messages = {
             id: 'dvw',
             q: 'What is "Download data in DVW" and when does it appear?',
             a: [
-              'It is the DataVolley file (.dvw) of the match, with the touches in the order you entered them and their time. You import it into OpenVolleyScout, free software by the same author, to link the video and review the actions filtered by skill, number and evaluation.',
+              'It is the DataVolley file (.dvw) of the match, with the touches in the order you entered them and their time. You import it into OpenVolleyScout, free software by the same author, to link the video and review the actions filtered by skill, number and evaluation. To link the actions to the video use OpenVolleyScout: https://scout.volleyserve.it.',
               'It appears at the bottom of the scoresheet only for matches scouted on the screen, with the keypad or the grid, from this version on: paper sheets and earlier matches have no order of the touches. It does not appear on scoresheets opened from a share link.',
               'Only your team is in the file. The score rally by rally is rebuilt from the order of the touches and the setter is worked out: before downloading you can confirm or change it for each set. After the download the app tells, set by set, the touches exported, the rebuilt score and whether it differs from the one written.',
             ],
