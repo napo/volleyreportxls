@@ -7,7 +7,8 @@ import { type MatchRecord, newMatchRecord } from '../../matches/record';
 import { VrpError } from '../../matches/vrp';
 import { formatDate } from '../../report/format';
 import { useArchive } from '../archive-context';
-import { exportMatches, importMatchFile } from '../match-files';
+import { hasDvwData } from '../../matches/dvw';
+import { exportDvw, exportMatches, importMatchFile } from '../match-files';
 import { type Messages, useI18n } from '../../i18n';
 import { href, navigate } from '../routes';
 import { DEFAULT_SORT, MATCH_COLUMNS, type MatchRow, type MatchSort, filterRows, matchResult, nextSort, sortRows } from '../match-table';
@@ -65,6 +66,15 @@ export function MatchList() {
   const exportAll = async (records: readonly MatchRecord[]) => {
     const saved = await exportMatches(archive, records, t.fileKind);
     if (saved) setMessage({ text: t.exported(saved.path ?? saved.fileName) });
+  };
+
+  const exportOneDvw = async (record: MatchRecord) => {
+    try {
+      const saved = await exportDvw(record);
+      if (saved) setMessage({ text: t.exported(saved.path ?? saved.fileName) });
+    } catch {
+      setMessage({ text: m.dvw.failed, warning: true });
+    }
   };
 
   const importFile = async (file: File | undefined) => {
@@ -148,9 +158,20 @@ export function MatchList() {
                   <a className="vr-btn vr-btn-secondary vr-btn-small" href={href('partita', r.id)}>
                     {t.edit}
                   </a>
-                  <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" onClick={() => exportAll([r])}>
-                    {t.export}
-                  </button>
+                  {hasDvwData(r) ? (
+                    <span className="vr-actions start" role="group" aria-label={t.export}>
+                      <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.vrpHint} onClick={() => exportAll([r])}>
+                        .vrp
+                      </button>
+                      <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.dvwHint} onClick={() => exportOneDvw(r)}>
+                        .dvw
+                      </button>
+                    </span>
+                  ) : (
+                    <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" title={t.noDvwHint} onClick={() => exportAll([r])}>
+                      {t.export}
+                    </button>
+                  )}
                   <button type="button" className="vr-btn vr-btn-secondary vr-btn-small vr-btn-danger" onClick={() => remove(r)}>
                     {t.delete}
                   </button>

@@ -77,6 +77,8 @@ export interface SheetResult {
    */
   readonly orderAsked: boolean;
   readonly rows: readonly RowResult[];
+  /** The opponent strip (v9 option): the bubbles marked for their points (#) and errors (=); null on a form without it. */
+  readonly opponent: { readonly points: number; readonly errors: number } | null;
   readonly score: { readonly written: boolean; readonly team: RgbaImage; readonly opponent: RgbaImage };
 }
 
@@ -220,7 +222,7 @@ export function readSheetImage(image: RgbaImage, forcing: SheetForcing = {}): Sh
   if (!isLocated(located)) return { ok: false, reason: located.reason, markersFound: located.found };
   const { gray, homography } = located;
   const page = located.page;
-  const known = page && (page.layoutVersion === 9 ? formLayout(9, page.hidden ?? [], page.order, page.rows) : FORM_LAYOUTS[page.layoutVersion]);
+  const known = page && (page.layoutVersion === 9 ? formLayout(9, page.hidden ?? [], page.order, page.rows, page.opponent) : FORM_LAYOUTS[page.layoutVersion]);
   const layout = known ?? guessLayout(gray, homography, forcing.order);
   const crop = (r: Rect) => warpRect(gray, homography, r, CROP_PX_PER_MM);
   // The set marks are read only on a layout known from the QR: v4 and v5 share the grid.
@@ -252,6 +254,15 @@ export function readSheetImage(image: RgbaImage, forcing: SheetForcing = {}): Sh
   const [o1, o2] = layout.score.opponent;
   const scorePaper = paperLevel(gray, homography, join(t1, o2));
   const written = [t1, t2, o1, o2].some((d) => inkInRect(gray, homography, d, scorePaper) >= WRITTEN);
+  // The opponent strip: marked bubbles of each row; an empty strip reads zero, as no one filled it in.
+  const strip = layout.opponent;
+  const marked = (bubbles: readonly Rect[], paper: number) => bubbles.filter((b) => inkInCircle(gray, homography, b, paper, 1) >= BUBBLE_MARKED).length;
+  const opponent = strip
+    ? (() => {
+        const [points, errors] = strip.rows.map((r) => marked(r.bubbles, paperLevel(gray, homography, r.outer)));
+        return { points: points!, errors: errors! };
+      })()
+    : null;
   return {
     ok: true,
     page: located.page,
@@ -266,6 +277,7 @@ export function readSheetImage(image: RgbaImage, forcing: SheetForcing = {}): Sh
     blockColumnAsked: !page && layout.version === 9 && layout.hidden.includes('M!') !== layout.hidden.includes('M/'),
     orderAsked: !known && layout.rowBands,
     rows,
+    opponent,
     score: { written, team: crop(grow(join(t1, t2), 0.5)), opponent: crop(grow(join(o1, o2), 0.5)) },
   };
 }

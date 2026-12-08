@@ -99,6 +99,11 @@ export interface Tabellino {
   readonly totals: TabellinoLine;
   readonly sets: readonly TabellinoSetRow[];
   readonly opponentErrors: number;
+  /**
+   * Points the opponent made on its own (ace, kill, block): its score minus our errors, set by set. Always worked
+   * out by difference; null when no set has a score. An upper bound, as an error not marked counts here too.
+   */
+  readonly opponentPoints: number | null;
   readonly pointsBreakdown: PointsBreakdown;
   /** Attack on reception, counter-attack, side-outs and break points; null when no touch was entered in order. */
   readonly phases: PhaseStats | null;
@@ -137,6 +142,12 @@ export const playedSets = (tabellino: Tabellino): SetNumber[] => tabellino.sets.
 export const setsCell = (tabellino: Tabellino, row: TabellinoPlayerRow) =>
   playedSets(tabellino).map((n) => (row.setsPlayed.includes(n) ? String(n) : '·')).join(' ');
 
+/** The opponent's own points: its score minus the points we lost, set by set (never below zero); null with no score. */
+export function opponentPointsOf(sets: readonly { readonly score: SetScore | null; readonly team: { readonly summary: { readonly pointsLost: number } } }[]): number | null {
+  const scored = sets.filter((s) => s.score !== null);
+  return scored.length === 0 ? null : scored.reduce((sum, s) => sum + Math.max(0, s.score!.opponent - s.team.summary.pointsLost), 0);
+}
+
 export function buildTabellino(match: Match, stats: MatchStats): Tabellino {
   const team = stats.team.match;
   return {
@@ -168,6 +179,7 @@ export function buildTabellino(match: Match, stats: MatchStats): Tabellino {
       ...skills(set.team),
     })),
     opponentErrors: stats.opponentErrors,
+    opponentPoints: opponentPointsOf(stats.sets),
     pointsBreakdown: {
       won: {
         serve: team.serve.points,

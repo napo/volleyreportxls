@@ -151,3 +151,20 @@ describe('a link made to fill the memory', () => {
     expect(decodeShare('A'.repeat(1_000_001))).toBe('invalid');
   });
 });
+
+test('the opponent points and errors recorded with the keypad travel in the link, set by set', () => {
+  const base = fullMatch();
+  const record: MatchRecord = { ...base, sets: base.sets.map((set, i) => (i === 1 ? { ...set, opponent: { points: 9, errors: 4 } } : i === 2 ? { ...set, opponent: { points: 0, errors: 0 } } : set)) };
+  const { matches } = forSharing([record], [], true);
+  const back = decodeShare(encodeShare(payload(matches)));
+  if (typeof back === 'string') throw new Error(back);
+  const sets = back.matches[0]!.sets;
+  expect(sets.map((s) => s.opponent ?? null)).toEqual([null, { points: 9, errors: 4 }, { points: 0, errors: 0 }, null]);
+});
+
+test('a link without opponent data is as short as before and reads without it', () => {
+  const { matches } = forSharing([fullMatch()], [], true);
+  const back = decodeShare(encodeShare(payload(matches)));
+  if (typeof back === 'string') throw new Error(back);
+  expect(back.matches[0]!.sets.every((s) => s.opponent === undefined)).toBe(true);
+});

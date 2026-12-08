@@ -48,6 +48,12 @@ export interface ScoutLine {
   readonly cells: readonly string[];
 }
 
+/** Points made by the opponent (#) and errors made by the opponent (=, a point for us). */
+export interface OpponentTally {
+  readonly points: number;
+  readonly errors: number;
+}
+
 export interface MatchSet {
   readonly number: SetNumber;
   /** Final score; null while the set has not been played or entered. */
@@ -55,6 +61,11 @@ export interface MatchSet {
   readonly lines: readonly ScoutLine[];
   /** Attack on reception, counter-attack, side-outs and break points, when the touches were entered in order. */
   readonly phases?: PhaseStats;
+  /**
+   * The opponent's points (#) and errors (=) of the set, read from the strip of the paper form and accepted
+   * by the user. Absent when the strip was not used or the user kept the difference with the score.
+   */
+  readonly opponent?: OpponentTally;
 }
 
 export interface Match {

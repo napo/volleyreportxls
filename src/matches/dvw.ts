@@ -36,6 +36,8 @@ export interface DvwSetReport {
   readonly touches: number;
   /** Touches of the set that are in the counts only (paper, corrections by hand): not in the file. */
   readonly missing: number;
+  /** Opponent points and errors of the keypad placed in the rallies. */
+  readonly opponentEvents: number;
   /** The score rebuilt from the touches. */
   readonly rebuilt: { readonly team: number; readonly opponent: number };
   /** The score written when the set was closed, when it differs from the rebuilt one. */
@@ -203,7 +205,27 @@ function scoutSet(record: MatchRecord, set: SetRecord, start: number, lines: str
     }
   };
 
+  // The opponent's points and errors entered with the keypad: a point decides the rally in their favour, an error in ours;
+  // with no rally open (or already decided) it is a rally of its own, with no touch of ours.
+  const events = [...(set.opponentLog ?? [])].sort((a, b) => a.at - b.at);
+  let nextEvent = 0;
+  let opponentEvents = 0;
+  const flushOpponent = (until: number) => {
+    while (nextEvent < events.length && events[nextEvent]!.at <= until) {
+      const event = events[nextEvent++]!;
+      const winner = event.kind === 'points' ? 'opponent' : 'team';
+      at = event.at;
+      opponentEvents += 1;
+      if (rally && !rally.winner) rally.winner = winner;
+      else {
+        close(null);
+        bare(winner);
+      }
+    }
+  };
+
   for (const [index, touch] of touches.entries()) {
+    flushOpponent(touch.at);
     // Points and substitutions before this touch keep the time of the touch before it.
     const skill = touch.code[0]!;
     if (skill === 'B' || skill === 'R') {
@@ -234,12 +256,13 @@ function scoutSet(record: MatchRecord, set: SetRecord, start: number, lines: str
     written += 1;
     if (!playing.winner) playing.winner = WINS.has(touch.code) ? 'team' : LOSES.has(touch.code) ? 'opponent' : null;
   }
+  flushOpponent(Infinity);
   close(null);
   line(`**${set.number}set`, false);
 
   const counted = set.rows.reduce((n, r) => n + Object.values(r.counts).reduce((k: number, v) => k + (v ?? 0), 0), 0);
   const differs = set.score !== null && (set.score.team !== score.team || set.score.opponent !== score.opponent);
-  return { set: set.number, touches: written, missing: Math.max(0, counted - written), rebuilt: { ...score }, written: differs ? set.score : null, setter: atStart };
+  return { set: set.number, touches: written, missing: Math.max(0, counted - written), opponentEvents, rebuilt: { ...score }, written: differs ? set.score : null, setter: atStart };
 }
 
 /** The DataVolley scout file of a match, with what to know about each set written in it. */

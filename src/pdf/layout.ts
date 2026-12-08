@@ -50,6 +50,11 @@
  * and fewer rows bigger ones (as far as the columns allow); the QR carries the
  * number of rows, when it is not twelve.
  *
+ * A v9 form can also carry the opponent strip (option of the download, never the
+ * default): the second libero moves beside the first and the end of the line holds
+ * "Avversari", with a row of bubbles for their points (#) and one for their errors (=).
+ * The QR carries it, with the number of slots ("W15", from 10 to 25).
+ *
  * Layout v5 is kept to read those sheets.
  *
  * Layout v4 (one printed page per set, the set in the QR) is kept to read those sheets.
@@ -122,8 +127,27 @@ export interface SkillHeader {
   readonly evaluations: readonly { readonly evaluation: Evaluation; readonly outer: Rect }[];
 }
 
+/** Slots of each row of the opponent strip. */
+export const DEFAULT_OPPONENT_SLOTS = 15;
+export const MIN_OPPONENT_SLOTS = 10;
+export const MAX_OPPONENT_SLOTS = 25;
+export const isOpponentSlots = (n: number) => Number.isInteger(n) && n >= MIN_OPPONENT_SLOTS && n <= MAX_OPPONENT_SLOTS;
+
+/** v9 option: points and errors of the opponent, a bubble each, counted by filling the next one. */
+export interface OpponentStrip {
+  readonly outer: Rect;
+  /** "Avversari", over the label cells. */
+  readonly title: Rect;
+  /** The numbers 1 to the slots of the strip, printed over the bubbles. */
+  readonly numbers: readonly Rect[];
+  /** "#": a point made by the opponent; "=": an error of the opponent (a point for us). */
+  readonly rows: readonly { readonly symbol: '#' | '='; readonly label: Rect; readonly outer: Rect; readonly bubbles: readonly Bubble[] }[];
+}
+
 export interface FormLayout {
   readonly version: number;
+  /** v9 option: points and errors of the opponent, at the end of the libero line. */
+  readonly opponent: OpponentStrip | null;
   /** v9: the "!" and "/" columns left out of this form (none for every other version). */
   readonly hidden: readonly ScoutCodeString[];
   /** The order of serve, block, attack and reception on the form (set faults last); the one of v8 but on some v9 forms. */
@@ -189,6 +213,8 @@ interface LayoutSpec {
   readonly compact?: boolean;
   /** Compact: the second libero block ends with the grid, its skills under the players' ones (v8); otherwise it starts under attack. */
   readonly liberoUnderPlayers?: boolean;
+  /** v9 option: the second libero beside the first, the opponent strip at the end of the line. */
+  readonly opponentStrip?: number;
   readonly rowBands?: boolean;
   /** v9: columns left out; the others share the width. */
   readonly hidden?: readonly ScoutCodeString[];
@@ -373,7 +399,7 @@ function buildTallyLayout(base: LayoutSpec): FormLayout {
 
   /** v6 libero blocks: shirt number and name, then the libero skills one after the other; the second block starts under attack. */
   const liberoWidth = numberWidth + liberoSkills.reduce((n, [, c]) => n + columnsOf(c), 0) * pitch;
-  const liberoBlocks = [left, spec.liberoUnderPlayers ? gridRight - liberoWidth : playerX('A')];
+  const liberoBlocks = [left, spec.opponentStrip ? left + liberoWidth : spec.liberoUnderPlayers ? gridRight - liberoWidth : playerX('A')];
   const liberoStart = (block: number, skill: FormSkill) => {
     let cx = liberoBlocks[block]! + numberWidth;
     for (const [s, columns] of liberoSkills) {
@@ -413,7 +439,9 @@ function buildTallyLayout(base: LayoutSpec): FormLayout {
         ? []
         : block === undefined
           ? spec.liberoUnused.map(([from, to]) => rect(playerX(from), y, playerX(to) - playerX(from), rowHeight))
-          : [rect(end, y, (block === 0 ? liberoBlocks[1]! : gridRight) - end, rowHeight)];
+          : spec.opponentStrip
+            ? []
+            : [rect(end, y, (block === 0 ? liberoBlocks[1]! : gridRight) - end, rowHeight)];
     return {
       index,
       kind,
@@ -424,6 +452,33 @@ function buildTallyLayout(base: LayoutSpec): FormLayout {
       unused,
     };
   };
+
+  // v9 option: after the second libero, "Avversari" with a row of bubbles for their points and one for their errors.
+  const strip = ((): OpponentStrip | null => {
+    if (!spec.opponentStrip) return null;
+    const x0 = liberoEnd(1) + 1.5;
+    const top = liberoTop - liberoHeader;
+    const labelWidth = 14;
+    const slots = spec.opponentStrip!;
+    const slot = (gridRight - x0 - labelWidth) / slots;
+    const lineHeight = rowHeight / 2;
+    const size = Math.min(slot, lineHeight) - 0.7;
+    const slotX = (i: number) => x0 + labelWidth + i * slot;
+    return {
+      outer: rect(x0, top, gridRight - x0, liberoHeader + rowHeight),
+      title: rect(x0, top, labelWidth, liberoHeader),
+      numbers: Array.from({ length: slots }, (_, i) => rect(slotX(i), top, slot, liberoHeader)),
+      rows: (['#', '='] as const).map((symbol, k) => {
+        const y = liberoTop + k * lineHeight;
+        return {
+          symbol,
+          label: rect(x0, y, labelWidth, lineHeight),
+          outer: rect(x0 + labelWidth, y, gridRight - x0 - labelWidth, lineHeight),
+          bubbles: Array.from({ length: slots }, (_, i) => ({ ...rect(slotX(i) + (slot - size) / 2, y + (lineHeight - size) / 2, size, size), number: i + 1 })),
+        };
+      }),
+    };
+  })();
 
   const rows = [
     ...Array.from({ length: playerRows }, (_, i) => row(i, 'player', playerTop + i * rowHeight)),
@@ -464,6 +519,7 @@ function buildTallyLayout(base: LayoutSpec): FormLayout {
     : undefined;
   return {
     version: spec.version,
+    opponent: strip,
     hidden: OPTIONAL_FORM_CODES.filter((code) => hidden.includes(code)),
     order: [...order],
     playerRows,
@@ -533,12 +589,12 @@ export const hiddenMask = (hidden: readonly ScoutCodeString[]) => OPTIONAL_FORM_
 export const maskHidden = (mask: number) => OPTIONAL_FORM_CODES.filter((_, i) => (mask >> i) & 1);
 
 /** v9 with these columns left out and the skills in this order (each built once). */
-export function v9Layout(hidden: readonly ScoutCodeString[], order: FormOrder = DEFAULT_FORM_ORDER, rows = DEFAULT_FORM_ROWS): FormLayout {
+export function v9Layout(hidden: readonly ScoutCodeString[], order: FormOrder = DEFAULT_FORM_ORDER, rows = DEFAULT_FORM_ROWS, opponent = 0): FormLayout {
   const mask = hiddenMask(hidden);
-  const key = `${mask}|${order.join('')}|${rows}`;
+  const key = `${mask}|${order.join('')}|${rows}|${opponent}`;
   let layout = v9Layouts.get(key);
   if (!layout) {
-    layout = buildTallyLayout({ ...V9, hidden: maskHidden(mask), ...(!sameOrder(order, DEFAULT_FORM_ORDER) && { order }), ...(rows !== DEFAULT_FORM_ROWS && { playerRows: rows }) });
+    layout = buildTallyLayout({ ...V9, hidden: maskHidden(mask), ...(!sameOrder(order, DEFAULT_FORM_ORDER) && { order }), ...(rows !== DEFAULT_FORM_ROWS && { playerRows: rows }), ...(opponent > 0 && { opponentStrip: opponent }) });
     v9Layouts.set(key, layout);
   }
   return layout;
@@ -548,13 +604,13 @@ export function v9Layout(hidden: readonly ScoutCodeString[], order: FormOrder = 
 export const allV9Layouts = (): FormLayout[] => Array.from({ length: (1 << OPTIONAL_FORM_CODES.length) - 1 }, (_, i) => v9Layout(maskHidden(i + 1)));
 
 /** The form to print with these columns left out, this order and these rows: v8 when nothing changes, v9 otherwise. */
-export const printableLayout = (hidden: readonly ScoutCodeString[], order: FormOrder = DEFAULT_FORM_ORDER, rows = DEFAULT_FORM_ROWS): FormLayout =>
-  OPTIONAL_FORM_CODES.some((code) => hidden.includes(code)) || !sameOrder(order, DEFAULT_FORM_ORDER) || rows !== DEFAULT_FORM_ROWS
-    ? v9Layout(hidden, order, rows)
+export const printableLayout = (hidden: readonly ScoutCodeString[], order: FormOrder = DEFAULT_FORM_ORDER, rows = DEFAULT_FORM_ROWS, opponent = 0): FormLayout =>
+  opponent > 0 || OPTIONAL_FORM_CODES.some((code) => hidden.includes(code)) || !sameOrder(order, DEFAULT_FORM_ORDER) || rows !== DEFAULT_FORM_ROWS
+    ? v9Layout(hidden, order, rows, opponent)
     : CURRENT_FORM_LAYOUT;
 
-export function formLayout(version: number, hidden: readonly ScoutCodeString[] = [], order: FormOrder = DEFAULT_FORM_ORDER, rows = DEFAULT_FORM_ROWS): FormLayout {
-  if (version === 9) return v9Layout(hidden, order, rows);
+export function formLayout(version: number, hidden: readonly ScoutCodeString[] = [], order: FormOrder = DEFAULT_FORM_ORDER, rows = DEFAULT_FORM_ROWS, opponent = 0): FormLayout {
+  if (version === 9) return v9Layout(hidden, order, rows, opponent);
   const layout = FORM_LAYOUTS[version];
   if (!layout) throw new Error(`unknown scouting form layout v${version}`);
   return layout;

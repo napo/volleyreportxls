@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Evaluation, ScoutCodeString, Skill } from '../../domain/codes';
 import { useI18n } from '../../i18n';
+import type { OpponentKind } from '../../matches/live';
 import type { Lineup, RowKind, Substitution } from '../../matches/record';
 import { evaluationTint } from '../../report/evaluation-colors';
 import { type MovableSkill, codeOf, orderedColumns } from '../components/counts-columns';
@@ -52,6 +53,11 @@ export interface KeypadProps {
   readonly rotate: boolean;
   /** Who is expected to serve next (zone 1, or zone 2 after a reception): chosen with "Serve", whether the keys move or not. */
   readonly server: number | null;
+  /** The opponent's points and errors, when the sheet records them (the "Avversario" key); null when it does not. */
+  readonly opponent: { readonly points: number; readonly errors: number; readonly score: { readonly team: number; readonly opponent: number } } | null;
+  readonly onOpponent: (kind: OpponentKind) => void;
+  /** The last touch ("7 · A=") when it ended the rally (a point or an error): "Avversario" right after it starts a new one, and asks. */
+  readonly afterClosing: string | null;
 }
 
 /** The zones as seen from behind the court, with a libero at the end of each row. */
@@ -60,12 +66,20 @@ const ZONE_ROWS: readonly (readonly number[])[] = [
   [5, 6, 1],
 ];
 
-export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUndo, undoText, onTouch, onUndo, onLineup, onGrid, subsCount, onSubstitute, nameOf, situation, zones, rotate, server }: KeypadProps) {
+export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUndo, undoText, onTouch, onUndo, onLineup, onGrid, subsCount, onSubstitute, nameOf, situation, zones, rotate, server, opponent, onOpponent, afterClosing }: KeypadProps) {
   const { m } = useI18n();
   const t = m.live;
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [skill, setSkill] = useState<Skill | null>(null);
   const [looking, setLooking] = useState(false);
+  /** "Avversario" is chosen: only # (point) and = (error) are left to tap. */
+  const [against, setAgainst] = useState(false);
+  /** Asking before "Avversario" starts a new action right after one that has ended. */
+  const [asking, setAsking] = useState(false);
+  const enterOpponent = (kind: OpponentKind) => {
+    onOpponent(kind);
+    setAgainst(false);
+  };
 
   // While a serve is being entered, the keys already show its server in zone 1 (the rotation is kept with the touch).
   const places = Array.from({ length: 6 }, (_, i) => zones[i] ?? null);
@@ -105,6 +119,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
   };
   // Number and skill in either order: the second one keeps the first, unless they do not go together.
   const chooseSkill = (s: Skill) => {
+    setAgainst(false);
     const code = active && only(active.kind, s);
     if (active && code) return enter(active, code);
     setSkill(skill === s ? null : s);
@@ -112,6 +127,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
     if (s === 'B' && skill !== 'B' && !active && server !== null) setChosen({ number: server, kind: 'player' });
   };
   const chooseKey = (key: Chosen) => {
+    setAgainst(false);
     const kept = skill && fits(key.kind, skill) ? skill : null;
     const code = kept && only(key.kind, kept);
     if (code) return enter(key, code);
@@ -119,7 +135,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
     setSkill(kept);
   };
   // What is still missing, to draw the eye to its row.
-  const awaiting = active && skill ? 'evals' : active ? 'skills' : skill ? 'numbers' : null;
+  const awaiting = against ? 'evals' : active && skill ? 'evals' : active ? 'skills' : skill ? 'numbers' : null;
 
   const room = useLegendRoom();
   const legendSkill = skill ?? null;
@@ -127,7 +143,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
   return (
     <section ref={room.ref} className={`vr-keypad legend-${room.place}`} aria-label={t.keypad}>
       <div className="vr-keypad-head">
-        <strong>{t.set(set)}</strong>
+        <strong>{t.set(set)}{opponent && ` · ${opponent.score.team}–${opponent.score.opponent}`}</strong>
         <button type="button" className="vr-btn vr-btn-secondary vr-btn-small" onClick={() => {
             onSubstitute(chosen?.kind === 'player' ? chosen.number : null);
             setChosen(null);
@@ -152,7 +168,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
       ) : (
       <div className="vr-keypad-body">
       <div className="vr-keypad-main">
-      <div className={`vr-keypad-numbers${awaiting === 'numbers' ? ' awaiting' : ''}`} role="group" aria-label={t.keypadNumbers}>
+      <div className={`vr-keypad-numbers${awaiting === 'numbers' ? ' awaiting' : ''}${opponent ? ' with-opponent' : ''}`} role="group" aria-label={t.keypadNumbers}>
         {keys.map(({ key, zone }, i) => (
           <button
             key={i}
@@ -168,6 +184,32 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
             {zone === null && <small>{t.libero}</small>}
           </button>
         ))}
+        {opponent && (
+          <button
+            type="button"
+            className={`vr-keypad-key opponent${against ? ' chosen' : ''}`}
+            disabled={locked}
+            aria-pressed={against}
+            onClick={() => {
+              setChosen(null);
+              setSkill(null);
+              if (!against && afterClosing) return setAsking(true);
+              setAgainst(!against);
+            }}
+          >
+            {t.opponentKey}
+            <span className="vr-keypad-opponent-tally">
+              <span>
+                <small>{t.opponentPointShort}</small>
+                <b>{String(opponent.points).padStart(2, '0')}</b>
+              </span>
+              <span>
+                <small>{t.opponentErrorShort}</small>
+                <b>{String(opponent.errors).padStart(2, '0')}</b>
+              </span>
+            </span>
+          </button>
+        )}
       </div>
 
       <div className={`vr-keypad-skills${awaiting === 'skills' ? ' awaiting' : ''}`} role="group" aria-label={t.keypadSkills}>
@@ -178,7 +220,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
               key={c.skill}
               type="button"
               className={`vr-keypad-skill${skill === c.skill ? ' chosen' : ''}`}
-              disabled={locked || !usable}
+              disabled={locked || against || !usable}
               aria-pressed={skill === c.skill}
               onClick={() => chooseSkill(c.skill)}
             >
@@ -193,13 +235,14 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
           <button
             key={e}
             type="button"
-            className="vr-keypad-eval"
+            className={`vr-keypad-eval${against && e === '#' ? ' opp-point' : ''}${against && e === '=' ? ' opp-error' : ''}`}
             style={skill ? { background: tint(skill, e) } : undefined}
-            disabled={locked || !skill || !active}
+            disabled={against ? e !== '#' && e !== '=' : locked || !skill || !active}
             title={skill ? m.codes[skill][e] : undefined}
-            onClick={() => skill && active && enter(active, codeOf(skill, e))}
+            onClick={() => (against ? enterOpponent(e === '#' ? 'points' : 'errors') : skill && active && enter(active, codeOf(skill, e)))}
           >
             {e}
+            {against && (e === '#' || e === '=') && <small className="vr-keypad-eval-note">{e === '#' ? t.opponentPoint : t.opponentError}</small>}
           </button>
         ))}
       </div>
@@ -235,6 +278,30 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
         </aside>
       )}
       </div>
+      )}
+
+      {asking && afterClosing && (
+        <div className="vr-live-overlay" onKeyDown={(e) => e.key === 'Escape' && setAsking(false)}>
+          <div className="vr-live-dialog" role="alertdialog" aria-modal="true" aria-labelledby="vr-opponent-warning">
+            <h2 id="vr-opponent-warning">{t.opponentWarnTitle}</h2>
+            <p>{t.opponentWarnText(afterClosing)}</p>
+            <div className="vr-live-dialog-actions">
+              <button type="button" className="vr-btn vr-btn-secondary" autoFocus onClick={() => setAsking(false)}>
+                {t.back}
+              </button>
+              <button
+                type="button"
+                className="vr-btn vr-live-primary"
+                onClick={() => {
+                  setAsking(false);
+                  setAgainst(true);
+                }}
+              >
+                {t.opponentWarnContinue}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <div className="vr-keypad-foot">

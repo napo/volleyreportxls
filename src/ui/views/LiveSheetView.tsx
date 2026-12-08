@@ -9,7 +9,8 @@
  * Every change is saved on the device at once.
  */
 import { type CSSProperties, type KeyboardEvent, Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import type { ScoutCodeString } from '../../domain/codes';
+import type { Evaluation, ScoutCodeString, Skill } from '../../domain/codes';
+import { DATAVOLLEY_TABLES } from '../../domain/tables';
 import type { SetNumber } from '../../domain/model';
 import { useI18n } from '../../i18n';
 import {
@@ -47,6 +48,8 @@ import {
   substitutionState,
   undoSubstitution,
   undoTouch,
+  bumpOpponent,
+  type OpponentKind,
 } from '../../matches/live';
 import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, matchWinner, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
 import type { Archive } from '../../storage/archive';
@@ -56,7 +59,7 @@ import { evaluationTint } from '../../report/evaluation-colors';
 import { href } from '../routes';
 import { openScoutModeNote } from '../guide';
 import { LineupDialog, LiveKeypad, SubstitutionDialog } from './LiveKeypad';
-import { setFacts, setForm, setTally, setsUpTo, teamShares } from '../../matches/live-situation';
+import { liveScore, setFacts, setForm, setTally, setsUpTo, teamShares } from '../../matches/live-situation';
 import { startingSetter, startingSix } from '../../matches/dvw';
 import { ColumnsChoice } from '../components/ColumnsChoice';
 import { OrderChoice } from '../components/OrderChoice';
@@ -65,8 +68,9 @@ import { lastOrder, rememberOrder } from '../skill-order-setting';
 import { lastRows, rememberRows } from '../rows-setting';
 
 /** What "Undo" takes back: a touch, or a substitution of the keypad. */
-type Step = (Touch & { readonly before?: Followed }) | { readonly set: SetNumber; readonly sub: true };
+type Step = (Touch & { readonly before?: Followed }) | { readonly set: SetNumber; readonly sub: true } | { readonly set: SetNumber; readonly opponent: OpponentKind; readonly delta: number };
 const isTouch = (step: Step | undefined): step is Touch => !!step && 'code' in step;
+const isOpponentStep = (step: Step | undefined): step is { readonly set: SetNumber; readonly opponent: OpponentKind; readonly delta: number } => !!step && 'opponent' in step;
 
 const LONG_PRESS = 500;
 
@@ -143,13 +147,14 @@ function ColumnsDialog({
   /** At the start of a new match: what the sheet will look like, before the first touch. */
   starting: boolean;
   onCancel: () => void;
-  onConfirm: (untracked: ScoutCodeString[], order: MovableSkill[], rows: number) => void;
+  onConfirm: (untracked: ScoutCodeString[], order: MovableSkill[], rows: number, opponent: boolean) => void;
 }) {
   const { m } = useI18n();
   const t = m.live;
   const [hidden, setHidden] = useState<ReadonlySet<ScoutCodeString>>(new Set(record.untracked ?? []));
   const [order, setOrder] = useState<MovableSkill[]>([...initialOrder]);
   const [rows, setRows] = useState(initialRows);
+  const [opponent, setOpponent] = useState(record.trackOpponent === true);
   // Three steps, so that each fits the screen: the columns, the order, the rows.
   const STEPS = 3;
   const [step, setStep] = useState(1);
@@ -163,7 +168,7 @@ function ColumnsDialog({
         onSubmit={(e) => {
           e.preventDefault();
           if (step < STEPS) return setStep(step + 1);
-          onConfirm(OPTIONAL_CODES.filter((code) => hidden.has(code)), order, rows);
+          onConfirm(OPTIONAL_CODES.filter((code) => hidden.has(code)), order, rows, opponent);
         }}
       >
         <p className="vr-dialog-step">{m.guide.stepOf(step, STEPS)}</p>
@@ -196,6 +201,11 @@ function ColumnsDialog({
                 +
               </button>
             </div>
+            <label className="vr-check">
+              <input type="checkbox" checked={opponent} onChange={(e) => setOpponent(e.target.checked)} />
+              <span>{t.opponentOption}</span>
+            </label>
+            <p className="vr-note">{t.opponentOptionText}</p>
           </>
         )}
         <div className="vr-live-dialog-actions">
@@ -376,10 +386,13 @@ function CloseSetDialog({
   set,
   setters,
   nameOf,
+  tracked,
   onCancel,
   onConfirm,
 }: {
   set: SetRecord;
+  /** The opponent is recorded with the keypad: the score is proposed from the touches. */
+  tracked: boolean;
   /** Who can have set in this set (the six who started) and who the app thinks it was; null when the touches have no order (nothing to ask). */
   setters: { readonly six: readonly number[]; readonly thought: number | null; readonly chosen: boolean } | null;
   nameOf: (number: number) => string;
@@ -388,8 +401,9 @@ function CloseSetDialog({
 }) {
   const { m } = useI18n();
   const t = m.live;
-  const [team, setTeam] = useState(set.score ? String(set.score.team) : '');
-  const [opponent, setOpponent] = useState(set.score ? String(set.score.opponent) : '');
+  const proposed = set.score ?? (tracked ? liveScore(set) : null);
+  const [team, setTeam] = useState(proposed ? String(proposed.team) : '');
+  const [opponent, setOpponent] = useState(proposed ? String(proposed.opponent) : '');
   const [setter, setSetter] = useState<number | null>(setters?.thought ?? null);
   const num = (text: string) => (text === '' ? null : Number(text));
   const check = checkScore(num(team), num(opponent), set.number);
@@ -620,7 +634,24 @@ export function LiveSheetView({ id }: { id: string }) {
     setLast(`${rowId}:${code}`);
   };
 
+  const opponentTouch = (kind: OpponentKind) => {
+    if (isLocked) return;
+    const done = bumpOpponent(record, view, kind, 1);
+    if (!done) return;
+    setRecord(done);
+    setHistory((h) => [...h, { set: view, opponent: kind, delta: 1 } as Step].slice(-500));
+    setLast(null);
+  };
+
   const lastStep = history.at(-1);
+  // The last touch, when it ended the rally: a point or an error of the skill (= and # and the like).
+  const closingTouch = (() => {
+    if (!isTouch(lastStep) || lastStep.delta <= 0 || lastStep.set !== view) return null;
+    const effects = DATAVOLLEY_TABLES.pointEffects[lastStep.code[0] as Skill];
+    const evaluation = lastStep.code[1] as Evaluation;
+    if (!effects || !(effects.won.includes(evaluation) || effects.lost.includes(evaluation))) return null;
+    return `${set.rows.find((r) => r.id === lastStep.rowId)?.playerNumber ?? '?'} · ${lastStep.code}`;
+  })();
   const lastTouch = isTouch(lastStep) ? lastStep : undefined;
   const lastSet = lastStep && record.sets.find((s) => s.number === lastStep.set);
   const canUndo = !!lastStep && !!lastSet && !locked(lastSet);
@@ -628,6 +659,12 @@ export function LiveSheetView({ id }: { id: string }) {
     if (!lastStep || !canUndo) return;
     setHistory((h) => h.slice(0, -1));
     setView(lastStep.set);
+    if (isOpponentStep(lastStep)) {
+      const undone = bumpOpponent(record, lastStep.set, lastStep.opponent, -lastStep.delta);
+      if (undone) setRecord(undone);
+      setLast(null);
+      return;
+    }
     if (!isTouch(lastStep)) {
       setRecord(undoSubstitution(record, lastStep.set));
       setLast(null);
@@ -641,7 +678,9 @@ export function LiveSheetView({ id }: { id: string }) {
   const undoText =
     !lastStep || !lastSet || !canUndo
       ? t.undoNothing
-      : isTouch(lastStep)
+      : isOpponentStep(lastStep)
+        ? t.undoOpponent(lastStep.opponent === 'points')
+        : isTouch(lastStep)
         ? t.undoLast(lastStep.delta, lastStep.code, lastSet.rows.find((r) => r.id === lastStep.rowId)?.playerNumber ?? null)
         : lastSub
           ? t.undoSubstitution(lastSub.out, lastSub.in)
@@ -649,6 +688,11 @@ export function LiveSheetView({ id }: { id: string }) {
 
   const confirmClose = (team: number, opponent: number, setter: number | null) => {
     const closed = closeSet(record, view, { team, opponent });
+    // A score written that differs from what the keypad counted: the written one wins and the opponent's tally is dropped.
+    const counted = record.trackOpponent ? liveScore(set) : null;
+    if (counted && (counted.team !== team || counted.opponent !== opponent)) {
+      closed.record = { ...closed.record, sets: closed.record.sets.map((s) => (s.number === view ? (({ opponent: _o, ...rest }) => rest)(s) : s)) };
+    }
     // Who set in this set, as confirmed here: for the file that goes to the video analysis.
     setRecord(setter === null ? closed.record : { ...closed.record, sets: closed.record.sets.map((s) => (s.number === view ? { ...s, setter } : s)) });
     setReopened((r) => new Set([...r].filter((n) => n !== view)));
@@ -811,7 +855,7 @@ export function LiveSheetView({ id }: { id: string }) {
           order={order}
           locked={isLocked}
           last={
-            lastTouch && lastTouch.delta > 0
+            isOpponentStep(lastStep) ? t.opponentLast(lastStep.opponent === 'points') : lastTouch && lastTouch.delta > 0
               ? `${record.sets.find((s) => s.number === lastTouch.set)?.rows.find((r) => r.id === lastTouch.rowId)?.playerNumber ?? '?'} · ${lastTouch.code}`
               : null
           }
@@ -827,6 +871,9 @@ export function LiveSheetView({ id }: { id: string }) {
           zones={!set.lineup ? proposedLineup(record, view).court : rotate ? zonesNow(set) : courtNow(set)}
           rotate={rotate}
           server={set.lineup ? expectedServer(set) : null}
+          opponent={record.trackOpponent ? { points: set.opponent?.points ?? 0, errors: set.opponent?.errors ?? 0, score: liveScore(set) } : null}
+          onOpponent={opponentTouch}
+          afterClosing={closingTouch}
           situation={{ setShares: teamShares([set]), matchShares: teamShares(setsUpTo(record, view)), tally: setTally(set), facts: setFacts(set), form: setForm(set) }}
         />
       )}
@@ -942,12 +989,12 @@ export function LiveSheetView({ id }: { id: string }) {
               openScoutModeNote();
             }
           }}
-          onConfirm={(codes, nextOrder, rows) => {
+          onConfirm={(codes, nextOrder, rows, trackOpponent) => {
             setOrder(nextOrder);
             rememberOrder(nextOrder);
             rememberRows(rows);
-            const { untracked: _, ...rest } = record;
-            setRecord(setPlayerRows(codes.length ? { ...rest, untracked: codes } : rest, view, rows));
+            const { untracked: _, trackOpponent: __, ...rest } = record;
+            setRecord(setPlayerRows({ ...rest, ...(codes.length && { untracked: codes }), ...(trackOpponent && { trackOpponent }) }, view, rows));
             rememberUntracked(codes);
             setChoosingColumns(false);
             if (settingUp) {
@@ -966,6 +1013,7 @@ export function LiveSheetView({ id }: { id: string }) {
               : null
           }
           nameOf={(n) => playerName(record, n)}
+          tracked={record.trackOpponent === true}
           onCancel={() => setClosing(false)}
           onConfirm={confirmClose}
         />

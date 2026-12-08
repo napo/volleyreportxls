@@ -17,7 +17,7 @@ import { type ShareSection, forSharing } from '../../share/payload';
 import type { Archive } from '../../storage/archive';
 import { useArchive } from '../archive-context';
 import { ShareBox, ShareButton } from '../components/ShareDialog';
-import { DvwButton } from '../components/DvwButton';
+import { DvwButton, DvwLink } from '../components/DvwButton';
 
 /** The match as a link carries it: names only if the user wants them. */
 export async function sharedMatch(archive: Archive | null, recordId: string, names: boolean, numbers: readonly number[] = []) {
@@ -127,6 +127,7 @@ export function TabellinoView({ report, shared }: Props) {
               <button type="button" className="vr-btn vr-btn-primary" onClick={exportPdf} disabled={busy}>
                 {busy ? m.common.preparing : m.common.downloadPdf}
               </button>
+              {report.recordId && !shared && <DvwLink recordId={report.recordId} />}
             </div>
           </div>
           {failed && <p className="vr-message warning">{m.common.pdfError}</p>}
@@ -141,7 +142,10 @@ export function TabellinoView({ report, shared }: Props) {
           <div className="vr-card-head">
             <div>
               <h2>{tabellino.set ? t.oneSetStats : t.setStats}</h2>
-              <p>{tabellino.set ? t.opponentErrorsSet(tabellino.opponentErrors) : t.opponentErrorsMatch(tabellino.opponentErrors)}</p>
+              <p>
+                {tabellino.set ? t.opponentErrorsSet(tabellino.opponentErrors) : t.opponentErrorsMatch(tabellino.opponentErrors)}
+                {tabellino.opponentPoints !== null && ` · ${t.opponentPoints(tabellino.opponentPoints)}`}
+              </p>
             </div>
           </div>
           <TabellinoSetTable tabellino={tabellino} />

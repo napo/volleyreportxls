@@ -10,7 +10,7 @@
  */
 
 import { SHEET_SKILLS, type ScoutCodeString, skillEvaluations } from '../domain/codes';
-import { type Match, type Player, type SetNumber, type SetScore, SET_NUMBERS } from '../domain/model';
+import { type Match, type OpponentTally, type Player, type SetNumber, type SetScore, SET_NUMBERS } from '../domain/model';
 import { tallyLine } from '../domain/tally';
 import type { PhaseStats } from '../domain/phases';
 
@@ -35,10 +35,23 @@ export interface SetRecord {
   readonly serve?: ServeState;
   /** Attack on reception, counter-attack, side-outs and break points of the touches entered with the keypad. */
   readonly phases?: PhaseStats;
+  /**
+   * The opponent's points (#) and errors (=) of the set, read from the strip of the paper form and accepted
+   * by the user. Absent when the strip was not used or the user kept the difference with the score.
+   */
+  readonly opponent?: OpponentTally;
+  /** The opponent's points and errors entered with the keypad, in order with their time: what the DVW file places in the rallies. */
+  readonly opponentLog?: readonly OpponentEvent[];
   /** The touches entered on the screen (keypad or grid), in order, each with its time: what a video can be matched to. */
   readonly log?: readonly LoggedTouch[];
   /** Who sets at the start of the set, when the user said so (for the file that goes to the video analysis); otherwise it is worked out. */
   readonly setter?: number;
+}
+
+/** A point (#) or an error (=) of the opponent, entered with the keypad at a given time. */
+export interface OpponentEvent {
+  readonly at: number;
+  readonly kind: 'points' | 'errors';
 }
 
 /** A touch entered on the screen: when (milliseconds since the epoch), on which row, with which code. */
@@ -116,6 +129,8 @@ export interface MatchRecord {
    * OPTIONAL_CODES only. Absent: every column was recorded.
    */
   readonly untracked?: readonly ScoutCodeString[];
+  /** The keypad of the live sheet also records the opponent's points and errors (option of the sheet, off by default). */
+  readonly trackOpponent?: boolean;
 }
 
 /**
@@ -250,6 +265,7 @@ export function toMatch(record: MatchRecord): Match {
       score: set.score,
       lines: set.rows.filter((row) => (set.lineup ? rowHasCounts(row) || enteredInSet(set, row) : rowIsUsed(row))).map((row) => tallyLine({ id: row.id, playerNumber: row.playerNumber, counts: row.counts })),
       ...(set.phases && { phases: set.phases }),
+      ...(set.opponent && { opponent: set.opponent }),
     })),
     ...(record.opponentErrors !== undefined && { opponentErrors: record.opponentErrors }),
   };

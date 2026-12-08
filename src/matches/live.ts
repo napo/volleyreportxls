@@ -86,6 +86,27 @@ export function bump(
   return { record: replaceSet(record, { ...rest, rows, ...(log.length && { log }) }), touch: { set, rowId, code, delta: next - current } };
 }
 
+/** What the keypad records for the opponent: a point (#) or an error (=). */
+export type OpponentKind = 'points' | 'errors';
+
+/** One more (or one less) opponent point or error in the set, never below zero. */
+export function bumpOpponent(record: MatchRecord, set: SetNumber, kind: OpponentKind, delta: number, at: number = Date.now()): MatchRecord | null {
+  const target = record.sets.find((s) => s.number === set);
+  if (!target) return null;
+  const current = target.opponent ?? { points: 0, errors: 0 };
+  const value = Math.max(0, current[kind] + delta);
+  if (value === current[kind]) return null;
+  // The time of each one, for the DVW file: one added is appended, one taken back removes the latest of its kind.
+  let events = [...(target.opponentLog ?? [])];
+  for (let n = current[kind]; n < value; n++) events.push({ at, kind });
+  for (let n = current[kind]; n > value; n--) {
+    const latest = events.map((e) => e.kind === kind).lastIndexOf(true);
+    if (latest >= 0) events = events.filter((_, i) => i !== latest);
+  }
+  const { opponentLog: _, ...rest } = target;
+  return replaceSet(record, { ...rest, opponent: { ...current, [kind]: value }, ...(events.length && { opponentLog: events }) });
+}
+
 /** Takes back a touch. */
 export const undoTouch = (record: MatchRecord, touch: Touch): MatchRecord =>
   bump(record, touch.set, touch.rowId, touch.code, -touch.delta)?.record ?? record;

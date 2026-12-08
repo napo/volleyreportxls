@@ -17,7 +17,7 @@ function AccessIcon() {
   );
 }
 
-const SWITCHES = ['colorblind', 'contrast', 'still', 'legible', 'tables', 'explain'] as const satisfies readonly (keyof A11y)[];
+const SWITCHES = ['colorblind', 'contrast', 'still', 'legible', 'dyslexic', 'tables', 'explain'] as const satisfies readonly (keyof A11y)[];
 
 export function AccessibilityMenu() {
   const { m } = useI18n();
@@ -43,7 +43,7 @@ export function AccessibilityMenu() {
     };
   }, [open]);
 
-  const help: Partial<Record<(typeof SWITCHES)[number], string>> = { colorblind: t.colorblindHelp, legible: t.legibleHelp };
+  const help: Partial<Record<(typeof SWITCHES)[number], string>> = { colorblind: t.colorblindHelp, legible: t.legibleHelp, dyslexic: t.dyslexicHelp };
 
   return (
     <div className="vr-access" ref={root}>

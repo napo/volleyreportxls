@@ -126,3 +126,32 @@ test('manual corrections remove exported touches; manual increases are reported 
   expect(hasDvwData(corrected(0))).toBe(false);
   expect(buildDvw(corrected(3), 0).sets[0]).toMatchObject({ touches: 1, missing: 2, rebuilt: { team: 1, opponent: 0 } });
 });
+
+describe('the opponent points and errors entered with the keypad', () => {
+  /** The same scouted set, with the opponent's events at given times (milliseconds after the first touch). */
+  const withOpponent = (record: MatchRecord, ...events: [number, 'points' | 'errors'][]) => {
+    const first = record.sets[0]!.log![0]!.at;
+    return { ...record, sets: record.sets.map((s) => (s.number === 1 ? { ...s, opponent: { points: events.filter(([, k]) => k === 'points').length, errors: events.filter(([, k]) => k === 'errors').length }, opponentLog: events.map(([ms, kind]) => ({ at: first + ms, kind })) } : s)) };
+  };
+
+  it('a point of theirs decides the open rally for them, an error of theirs for us', () => {
+    const lost = withOpponent(scouted('1 B+', '4 A+'), [20_000, 'points']);
+    expect(codes(lost)).toContain('ap00:01');
+    const won = withOpponent(scouted('1 B+', '4 A+'), [20_000, 'errors']);
+    expect(codes(won)).toContain('*p01:00');
+    expect(buildDvw(won, 0).sets[0]!.opponentEvents).toBe(1);
+  });
+
+  it('with no rally open it is a rally of its own, with no touch of ours', () => {
+    // After our point, the opponent scores a rally we did not touch.
+    const record = withOpponent(scouted('1 B#', '1 B+'), [10, 'points']);
+    const rows = codes(record);
+    expect(rows.filter((c) => c.startsWith('a$$'))).toHaveLength(1);
+    expect(rows.filter((c) => /^[*a]p\d\d:\d\d$/.test(c))).toContain('ap01:01');
+  });
+
+  it('a record without them is exported as before', () => {
+    const plain = scouted('1 B+', '4 M#');
+    expect(buildDvw(plain, 0).sets[0]!.opponentEvents).toBe(0);
+  });
+});

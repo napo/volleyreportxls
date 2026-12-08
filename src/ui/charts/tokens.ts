@@ -18,7 +18,7 @@ export const GRID = '#e8ebee';
 export const AXIS = '#d5d9dd';
 export const FONT = "'Roboto Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif";
 /** The typeface of the charts: the highly legible one when chosen in Accessibility. */
-export const chartFont = () => (a11y().legible ? `'Atkinson Hyperlegible Next', ${FONT}` : FONT);
+export const chartFont = () => (a11y().dyslexic ? `'OpenDyslexic', ${FONT}` : a11y().legible ? `'Atkinson Hyperlegible Next', ${FONT}` : FONT);
 /** A font size of the charts, larger with larger text. */
 export const chartSize = (px: number) => Math.round(px * (1 + 0.15 * a11y().text));
 

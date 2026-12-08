@@ -12,12 +12,13 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ScoutCodeString } from '../../domain/codes';
+import { calculateMatchStats } from '../../domain/stats/aggregate';
 import { SET_NUMBERS, type SetNumber, type SetScore } from '../../domain/model';
 import { type SheetResult, withBlockColumnLeftOut } from '../../image-processing/read-sheet';
 import { DEFAULT_FORM_ORDER, type FormOrder } from '../../pdf/layout';
 import { OrderChoice } from '../components/OrderChoice';
 import { type SetMerge, correctionKey, ignoredTouches, missingSheetNumbers, numbersNotInAll, setFromSheet, untrackedOf, withSets } from '../../matches/from-sheets';
-import { type MatchRecord, type SetRecord, newMatchRecord, newId, setIsPlayed } from '../../matches/record';
+import { type MatchRecord, type SetRecord, newMatchRecord, newId, setIsPlayed, toMatch } from '../../matches/record';
 import { mobilePlatform } from '../../platform/updates';
 import { useI18n } from '../../i18n';
 import { useArchive } from '../archive-context';
@@ -49,6 +50,8 @@ interface Photo {
   readonly numbers: Readonly<Record<number, string>>;
   readonly corrections: Readonly<Record<string, number>>;
   readonly score: { readonly team: string; readonly opponent: string };
+  /** The opponent strip disagrees with the score: the user takes what is on the sheet instead of the difference. */
+  readonly takeStrip: boolean;
   /** v9 read without the QR: the block column "!" or "/" the user says was left out (null: not answered yet). */
   readonly blockColumn: 'M!' | 'M/' | null;
   /** The image, to read it again with another order of the skills. */
@@ -90,8 +93,25 @@ function numbersOf(photo: Photo): Record<number, number | null> {
   return Object.fromEntries(Object.entries(photo.numbers).map(([k, v]) => [Number(k), digits(v) === '' ? null : Number(digits(v))]));
 }
 
+/**
+ * The opponent strip against the score. The errors worked out from the score (ours minus the points the touches
+ * show) are the default; when the sheet says otherwise the user is asked. An empty strip is not used.
+ */
+function stripOf(photo: Photo) {
+  const read = photo.result?.opponent;
+  if (!read || (read.points === 0 && read.errors === 0)) return null;
+  const score = scoreOf(photo);
+  const base = setFromSheet({ setNumber: photo.setNumber ?? 1, rows: photo.result!.rows, numbers: numbersOf(photo), corrections: photo.corrections, score });
+  const derived = score ? calculateMatchStats(toMatch({ ...newMatchRecord(), sets: [base] })).sets[0]?.opponentErrors : null;
+  const worked = derived && !derived.inconsistent ? derived.count : null;
+  const differs = worked !== null && worked !== read.errors;
+  return { read, worked, differs, taken: !differs || photo.takeStrip };
+}
+
 function setOf(photo: Photo): SetRecord {
+  const strip = stripOf(photo);
   return setFromSheet({
+    ...(strip?.taken && { opponent: strip.read }),
     setNumber: photo.setNumber!,
     rows: photo.result!.rows,
     numbers: numbersOf(photo),
@@ -104,6 +124,31 @@ function urlsOf(result: SheetResult): Urls {
   const cells: Record<string, string> = {};
   result.rows.forEach((row) => row.cells.forEach((cell, i) => cell.crop && (cells[`${row.index}:${i}`] = imageUrl(cell.crop))));
   return { numbers: result.rows.map((r) => imageUrl(r.numberCrop)), team: imageUrl(result.score.team), opponent: imageUrl(result.score.opponent), cells };
+}
+
+function OpponentStrip({ photo, onChange }: { photo: Photo; onChange: (update: (p: Photo) => Photo) => void }) {
+  const t = useI18n().m.acquisition.sheet;
+  const strip = stripOf(photo);
+  if (!strip) return null;
+  return (
+    <div className="vr-sheet-opponent">
+      <h3>{t.opponentTitle}</h3>
+      <p>{t.opponentRead(strip.read.points, strip.read.errors)}</p>
+      {strip.differs && strip.worked !== null && (
+        <>
+          <p className="vr-message warning">{t.opponentDiffers(strip.worked, strip.read.errors, Math.abs(strip.worked - strip.read.errors))}</p>
+          <label className="vr-check">
+            <input type="radio" name={`strip-${photo.id}`} checked={!photo.takeStrip} onChange={() => onChange((p) => ({ ...p, takeStrip: false }))} />
+            <span>{t.opponentUseScore(strip.worked)}</span>
+          </label>
+          <label className="vr-check">
+            <input type="radio" name={`strip-${photo.id}`} checked={photo.takeStrip} onChange={() => onChange((p) => ({ ...p, takeStrip: true }))} />
+            <span>{t.opponentUseSheet(strip.read.errors)}</span>
+          </label>
+        </>
+      )}
+    </div>
+  );
 }
 
 export function AcquisitionView({ matchId }: { matchId: string | null }) {
@@ -163,6 +208,7 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
     numbers: {},
     corrections: {},
     score: { team: '', opponent: '' },
+    takeStrip: false,
     blockColumn: null,
     file,
     order: DEFAULT_FORM_ORDER,
@@ -508,6 +554,7 @@ function SheetCard({ photo, duplicate, lonely, others, onChange, onRemove, onRep
                 </label>
               ))}
             </div>
+            <OpponentStrip photo={photo} onChange={onChange} />
           </div>
 
           <div className="vr-sheet-rows">

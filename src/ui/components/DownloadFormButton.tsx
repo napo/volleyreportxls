@@ -13,10 +13,12 @@
 import { useState } from 'react';
 import type { ScoutCodeString } from '../../domain/codes';
 import { messagesFor, useI18n } from '../../i18n';
-import { DEFAULT_FORM_ORDER, DEFAULT_FORM_ROWS, MAX_FORM_ROWS, MIN_FORM_ROWS, OPTIONAL_FORM_CODES, printableLayout } from '../../pdf/layout';
+import { DEFAULT_OPPONENT_SLOTS, MAX_OPPONENT_SLOTS, MIN_OPPONENT_SLOTS, DEFAULT_FORM_ORDER, DEFAULT_FORM_ROWS, MAX_FORM_ROWS, MIN_FORM_ROWS, OPTIONAL_FORM_CODES, printableLayout } from '../../pdf/layout';
 import { FORM_FILES } from '../../pdf/form-files';
 import { type SavedFile, saveFile } from '../../platform/save-file';
 import { isTauriApp } from '../../platform/updates';
+import { a11y } from '../a11y';
+import { legiblePdf } from '../pdf-assets';
 import { rememberUntracked } from '../untracked-setting';
 import { lastOrder, rememberOrder } from '../skill-order-setting';
 import { lastRows, rememberRows } from '../rows-setting';
@@ -40,12 +42,14 @@ export function DownloadFormButton({ label, variant = 'primary' }: Props) {
   const className = variant === 'link' ? 'vr-link-button' : `vr-btn vr-btn-${variant}`;
   const text = label ?? m.info.formButton;
 
-  async function download(hidden: readonly ScoutCodeString[], order: readonly MovableSkill[], rows: number) {
+  async function download(hidden: readonly ScoutCodeString[], order: readonly MovableSkill[], rows: number, opponent: number) {
     setChoosing(false);
     rememberOrder(order);
     rememberRows(rows);
     // The form published with the site has the standard order and twelve rows.
-    const standardOrder = order.join('') === DEFAULT_FORM_ORDER.join('') && rows === DEFAULT_FORM_ROWS;
+    // With the colours or the typeface of Accessibility the form is made here, not taken from the published file.
+    const plain = !a11y().colorblind && !legiblePdf();
+    const standardOrder = plain && order.join('') === DEFAULT_FORM_ORDER.join('') && rows === DEFAULT_FORM_ROWS && opponent === 0;
     // Every column, in a browser: a plain link to the published file, followed at once within the tap
     // (phones download a real file far more reliably than one made in the page).
     if (hidden.length === 0 && standardOrder && !isTauriApp()) {
@@ -74,7 +78,7 @@ export function DownloadFormButton({ label, variant = 'primary' }: Props) {
         }
         const [{ renderScoutingFormPdf }, { loadPdfFonts, loadLogoPng }] = await Promise.all([import('../../pdf/scouting-form-pdf'), import('../pdf-assets')]);
         const [fonts, logoPng] = await Promise.all([loadPdfFonts(), loadLogoPng()]);
-        return renderScoutingFormPdf({ layout: printableLayout(hidden, order, rows), fonts, logoPng, texts });
+        return renderScoutingFormPdf({ layout: printableLayout(hidden, order, rows, opponent), fonts, logoPng, texts, colorblind: a11y().colorblind });
       });
       // A link for the browsers that ignore a download started a moment after the tap.
       if (file?.url && !isTauriApp()) setSaved(file);
@@ -98,7 +102,7 @@ export function DownloadFormButton({ label, variant = 'primary' }: Props) {
 }
 
 /** The "!" and "/" columns to print, skill by skill; "#", "+", "-" and "=" are always there. */
-function FormColumnsDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: (hidden: ScoutCodeString[], order: MovableSkill[], rows: number) => void }) {
+function FormColumnsDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: (hidden: ScoutCodeString[], order: MovableSkill[], rows: number, opponent: number) => void }) {
   const { m } = useI18n();
   const t = m.formColumns;
   // Every column selected at first: the standard form, unless the user leaves some out.
@@ -106,7 +110,9 @@ function FormColumnsDialog({ onCancel, onConfirm }: { onCancel: () => void; onCo
   // The order last chosen on this device, as on the live sheet.
   const [order, setOrder] = useState<MovableSkill[]>(lastOrder);
   const [rows, setRows] = useState(lastRows);
-  const standard = hidden.size === 0 && order.join('') === DEFAULT_FORM_ORDER.join('') && rows === DEFAULT_FORM_ROWS;
+  // Not in the standard form: asked for on purpose.
+  const [opponent, setOpponent] = useState(0);
+  const standard = hidden.size === 0 && order.join('') === DEFAULT_FORM_ORDER.join('') && rows === DEFAULT_FORM_ROWS && opponent === 0;
   // Three steps, so that each fits the screen: the columns, the order, the rows.
   const STEPS = 3;
   const [step, setStep] = useState(1);
@@ -120,7 +126,7 @@ function FormColumnsDialog({ onCancel, onConfirm }: { onCancel: () => void; onCo
         onSubmit={(e) => {
           e.preventDefault();
           if (step < STEPS) return setStep(step + 1);
-          onConfirm(OPTIONAL_FORM_CODES.filter((code) => hidden.has(code)), order, rows);
+          onConfirm(OPTIONAL_FORM_CODES.filter((code) => hidden.has(code)), order, rows, opponent);
         }}
       >
         <p className="vr-dialog-step">{m.guide.stepOf(step, STEPS)}</p>
@@ -146,6 +152,22 @@ function FormColumnsDialog({ onCancel, onConfirm }: { onCancel: () => void; onCo
             </div>
             {rows > DEFAULT_FORM_ROWS && <p className="vr-live-warning">{t.rowsMany}</p>}
             {rows < DEFAULT_FORM_ROWS && <p className="vr-note">{t.rowsFew}</p>}
+            <label className="vr-check">
+              <input type="checkbox" checked={opponent > 0} onChange={(e) => setOpponent(e.target.checked ? DEFAULT_OPPONENT_SLOTS : 0)} />
+              <span>{t.opponentLabel}</span>
+            </label>
+            {opponent > 0 && (
+              <div className="vr-form-rows">
+                <button type="button" className="vr-sub-arrow" aria-label={t.fewerSlots} disabled={opponent <= MIN_OPPONENT_SLOTS} onClick={() => setOpponent(opponent - 1)}>
+                  −
+                </button>
+                <output aria-live="polite">{t.slotsCount(opponent)}</output>
+                <button type="button" className="vr-sub-arrow" aria-label={t.moreSlots} disabled={opponent >= MAX_OPPONENT_SLOTS} onClick={() => setOpponent(opponent + 1)}>
+                  +
+                </button>
+              </div>
+            )}
+            <p className="vr-note">{t.opponentText}</p>
             <p className="vr-note">{standard ? t.standard : t.custom}</p>
           </>
         )}

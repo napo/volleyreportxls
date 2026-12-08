@@ -29,6 +29,16 @@ import phone from '../../assets/howto/7-smartphone.webp';
 import phoneen from '../../assets/howto/7-smartphone-en.webp';
 import dvw from '../../assets/howto/7b-dvw.webp';
 import dvwen from '../../assets/howto/7b-dvw-en.webp';
+import step1de from '../../assets/howto/1-modulo-de.webp';
+import step2de from '../../assets/howto/2-compilato-de.webp';
+import step3de from '../../assets/howto/3-caricamento-de.webp';
+import step4de from '../../assets/howto/4-verifica-de.webp';
+import step5de from '../../assets/howto/5-tabellino-de.webp';
+import tabletde from '../../assets/howto/6-tablet-de.webp';
+import customde from '../../assets/howto/1b-modulo-colonne-de.webp';
+import sharingde from '../../assets/howto/5b-condivisione-de.webp';
+import phonede from '../../assets/howto/7-smartphone-de.webp';
+import dvwde from '../../assets/howto/7b-dvw-de.webp';
 import { type Lang, useI18n } from '../../i18n';
 import { newMatchRecord } from '../../matches/record';
 import { useArchive } from '../archive-context';
@@ -43,12 +53,13 @@ import { DownloadFormButton } from './DownloadFormButton';
 const STEP_IMAGES: Readonly<Record<Lang, readonly string[]>> = {
   it: [step1, step2, step3, step4, step5],
   en: [step1en, step2en, step3en, step4en, step5en],
+  de: [step1de, step2de, step3de, step4de, step5de],
 };
-const TABLET_IMAGE: Readonly<Record<Lang, string>> = { it: tablet, en: tableten };
-const PHONE_IMAGE: Readonly<Record<Lang, string>> = { it: phone, en: phoneen };
-const DVW_IMAGE: Readonly<Record<Lang, string>> = { it: dvw, en: dvwen };
-const CUSTOM_IMAGE: Readonly<Record<Lang, string>> = { it: custom, en: customen };
-const SHARE_IMAGE: Readonly<Record<Lang, string>> = { it: sharing, en: sharingen };
+const TABLET_IMAGE: Readonly<Record<Lang, string>> = { it: tablet, en: tableten, de: tabletde };
+const PHONE_IMAGE: Readonly<Record<Lang, string>> = { it: phone, en: phoneen, de: phonede };
+const DVW_IMAGE: Readonly<Record<Lang, string>> = { it: dvw, en: dvwen, de: dvwde };
+const CUSTOM_IMAGE: Readonly<Record<Lang, string>> = { it: custom, en: customen, de: customde };
+const SHARE_IMAGE: Readonly<Record<Lang, string>> = { it: sharing, en: sharingen, de: sharingde };
 
 /** A page of the guide: one of the numbered steps, or an optional page with its own label. */
 type Page = { readonly title: string; readonly text: string; readonly alt: string; readonly image: string } & (

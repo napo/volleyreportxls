@@ -13,6 +13,39 @@ Version numbers: the middle number changes when something new arrives, the last 
 
 Detailed notes in Italian and English for each version are in [docs/releases](docs/releases).
 
+## 0.27.0 — 2026-12-08
+
+#### Opponent points and errors
+
+You can now also record the opponent’s points and errors; it is always optional.
+
+- **On paper**: in the form download dialog you can add an "Opponents" strip with two rows, # (opponent point) and = (opponent error). It starts at 15 slots and goes up to 25. The strip sits on the right, next to the liberos, and the legend reminds you that a rally ends with one closing evaluation (= or #), never with an error on each side.
+- **From photos**: the app reads the strip and compares it with the final score. If they do not match it proposes the score difference by default and asks, with a button, whether to take the value read.
+- **On the keypad and the grid**: in "Sheet" turn on "Record the opponent’s points and errors". An "Opponent" key appears, as tall as the two rows of numbers: tap it, then choose # (point) or = (error). The key shows how many you have recorded and the score at the top becomes "Set 1 · 12–9". "Undo" takes the last one back.
+- **A warning, not a ban**: if you tap "Opponent" right after a rally that has already ended (a reception error of ours, for example) the app reminds you that you are entering a new action and asks whether to go on.
+- **At "Close set"** the score is filled in from the counts. If you write a different score, what you write is used and the opponent counts of that set are dropped.
+- **In the scoresheet** the opponent’s points are always worked out as a difference from the score, and if you recorded points and errors the app checks that they match.
+- **In the sharing link** the opponent’s points and errors of every set travel too.
+
+#### German language
+
+The app is now also available in German, with the printable form, the FAQ and the guide. You choose it from the language menu; at first start the app uses the device language if it is Italian or German, English otherwise. The pictures of the guide are redone in the three languages.
+
+#### Accessibility
+
+- New "Typeface for dyslexia" (OpenDyslexic) in the Accessibility menu, for the app’s texts.
+- The printable form follows the accessibility choices: with the colours for colour blindness it uses blue and orange instead of green and red (and the legend says so), with the highly legible or the dyslexia typeface it uses Atkinson Hyperlegible, as narrow as the previous typeface, so the texts stay in their cells. Text sizes stay those of the form.
+
+#### Data for the video (DVW)
+
+- The DVW file also contains the opponent’s points and errors recorded with the keypad, placed in their rallies. The app warns that, if they were not collected carefully, the score in the file can contain errors.
+- The box invites you to use OpenVolleyScout (scout.volleyserve.it) to match the data with the video.
+- The match list has ".vrp" (native format) and ".dvw" (for DataVolley) buttons; DVW appears only for matches scouted with the keypad or the grid. In the scoresheet a button takes you to the DVW box.
+
+#### Other
+
+- Downloading the form with the opponent strip now really gives the form with the strip (before it could download the standard file).
+
 ## 0.26.0 — 2026-12-01
 
 #### Set up the sheet when scouting starts

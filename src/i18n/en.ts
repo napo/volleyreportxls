@@ -113,7 +113,7 @@ export const en: Messages = {
     phone: {
       eyebrow: 'Or else',
       title: 'On a smartphone: the keypad',
-      text: 'Tap the number and the skill, in the order you prefer, then the evaluation: the mark goes by itself into the right cell of the sheet. At the start of a set choose the lineup, with a short name on the keys; with "Substitution" you record changes and the app proposes the return the rules expect.',
+      text: 'Tap the number and the skill, in the order you prefer, then the evaluation: the mark goes by itself into the right cell of the sheet. At the start of a set choose the lineup, with a short name on the keys; with "Substitution" you record changes and the app proposes the return the rules expect. If you like, in "Sheet" turn on the "Opponent" key to record the opponent’s points and errors too.',
       alt: 'The keypad on a smartphone during an attack touch, and the substitution window proposing number 13 back for number 15',
       start: 'Start a new match',
     },
@@ -170,6 +170,9 @@ export const en: Messages = {
     sortBy: 'Sort by',
     edit: 'Edit',
     export: 'Export',
+    vrpHint: 'VolleyReport native format',
+    dvwHint: 'Format for DataVolley',
+    noDvwHint: 'The format is .vrp. The .dvw format is only possible if the data was collected with the keypad',
     delete: 'Delete',
     confirmDelete: (title: string) => `Delete "${title}" from the archive of this device? If you have not exported it, it cannot be recovered.`,
     deleted: (title: string) => `"${title}" deleted.`,
@@ -315,6 +318,8 @@ export const en: Messages = {
         return `Set ${a.set}: the score is tied.`;
       case 'missing-number':
         return `Set ${a.set}, row ${a.row}: there are touches but no shirt number.`;
+      case 'opponent-strip':
+        return `Set ${a.set}: the strip has ${a.marked} opponent points, the score gives ${a.worked}.`;
       case 'points-above-score':
         return `Set ${a.set}: direct points (${a.won}) exceed the team's score (${a.score}).`;
     }
@@ -419,6 +424,11 @@ export const en: Messages = {
   },
 
   formColumns: {
+    slotsCount: (n: number) => `${n} slots`,
+    fewerSlots: 'One slot fewer',
+    moreSlots: 'One slot more',
+    opponentLabel: 'Add the strip for the opponent’s points and errors',
+    opponentText: 'After the two liberos, a strip with # (a point made by the opponent) and = (an opponent error, a point for us). It is optional: if you leave it empty, the points are worked out from the difference with the final score. The end of a rally cannot be given to both teams.',
     title: 'Form to print',
     text: 'The “#”, “+”, “-” and “=” columns are always there. Remove the “!” and “/” ones you do not record: the other columns get wider and the bubbles become ovals, easier to fill in. The QR code of the sheet remembers the columns removed, so the photo is read by itself.',
     orderText: 'Move the skills into the order you want, from left to right; set faults stay last on the right. The QR code remembers the order: photograph the sheet with the QR readable, because the order cannot be told from the bubbles alone.',
@@ -478,6 +488,18 @@ export const en: Messages = {
     keypadSkills: 'Skill',
     keypadEvaluations: 'Evaluation',
     keypadHint: 'Tap number and skill, in the order you prefer, then the evaluation.',
+    opponentKey: 'Opponent',
+    opponentPointShort: '# points',
+    opponentErrorShort: '= errors',
+    opponentPoint: 'Opp. point',
+    opponentError: 'Opp. error',
+    opponentOption: 'Record the opponent’s points and errors',
+    opponentOptionText: 'An "Opponent" key appears: tap it, then choose # (opponent point) or = (opponent error). The set score is worked out and proposed at "Close set".',
+    undoOpponent: (point: boolean) => `−1 opponent ${point ? 'point' : 'error'}`,
+    opponentLast: (point: boolean) => `Opponent · ${point ? '#' : '='}`,
+    opponentWarnTitle: 'Rally already over',
+    opponentWarnText: (touch: string) => `The previous action (${touch}) had already ended. By recording a point or an error of the opponent you enter a new action: a rally cannot end with an error on one side and an error on the other. A rally ends only with a closing evaluation, = or #. Do you want to continue?`,
+    opponentWarnContinue: 'Continue',
     keypadLast: (touch: string) => `Last touch: ${touch}`,
     lineupTitle: (set: number) => `Lineup of set ${set}`,
     lineupText: 'The numbers on court at the start of the set, zone by zone, and the liberos: they are the keys of the keypad.',
@@ -628,6 +650,10 @@ export const en: Messages = {
   dvw: {
     title: 'Download data in DVW',
     text: 'The touches entered on the screen have an order and a time: download the match as a DataVolley file (.dvw), import it into OpenVolleyScout, link the video and mark the first touch. You can then review, for example, every missed serve of a number. The score rally by rally is rebuilt from the order of the touches and the setter is worked out (who does not receive and attacks the least); only your team is in the file.',
+    link: 'Data for video analysis (DVW)',
+    openVolleyScoutBefore: 'To sync the data with the video use ',
+    openVolleyScoutAfter: ' (scout.volleyserve.it): import the file, match the video and complete what is missing. If you did not record the opponent’s points and errors, the rallies the opponent won on its own are rebuilt from the score and need checking there.',
+    opponentInFile: 'The file also has the opponent’s points and errors recorded with the keypad, placed in their rallies. If they were not collected carefully (one forgotten, counted twice, or entered after a rally had already ended) the score in the file can contain errors: check it in OpenVolleyScout.',
     download: 'Download the .dvw file',
     failed: 'The file could not be prepared.',
     set: (set: number, touches: number, team: number, opponent: number) => `Set ${set}: ${plural(touches, 'touch', 'touches')}, rebuilt score ${team}-${opponent}.`,
@@ -672,6 +698,7 @@ export const en: Messages = {
     opponentErrors: 'Opponent errors',
     opponentErrorsMatch: (n: number) => `Opponent errors in the match: ${n}`,
     opponentErrorsSet: (n: number) => `Opponent errors in the set: ${n}`,
+    opponentPoints: (n: number) => `Opponent points not from our errors: ${n}`,
     opponentErrorsTotal: (n: number) => `Total opponent errors: ${n}`,
     legend:
       'Vote: on the DataVolley model · W-L: points won minus points lost · Pos%: positive reception (#+) · Exc%: excellent (#) · Blo: attacks blocked · Pts%: kills. A dot means zero or "not applicable".',
@@ -868,6 +895,15 @@ export const en: Messages = {
             ],
           },
           {
+            id: 'opponent-keypad',
+            q: 'How do I record the opponent’s points and errors?',
+            a: [
+              'In "Sheet" turn on "Record the opponent’s points and errors" (off by default). The keypad gets an "Opponent" key, as tall as the two rows of numbers.',
+              'Tap it: only # (opponent point) and = (opponent error) stay active. The key shows how many you have recorded, and the score at the top becomes "Set 1 · 12–9". "Undo" takes the last one back.',
+              'An opponent error is a point for us; an error of ours (a R=, for example) is already an opponent point, so do not record it again with "Opponent". At "Close set" the score is proposed from the counts: if you change it, what you write wins and the set’s opponent counts are dropped.',
+            ],
+          },
+          {
             id: 'rotation',
             q: 'Does the keypad follow zones and rotation?',
             a: [
@@ -999,7 +1035,7 @@ export const en: Messages = {
             id: 'accessibility',
             q: 'Can I change colours, text size or typeface?',
             a: [
-              'Yes, with the Accessibility button next to the language: colours for colour blindness (blue and orange instead of green and red, in the PDFs too), larger text, high contrast, less motion, the highly legible Atkinson Hyperlegible Next typeface, chart data always as tables and explanations always in view. The choices stay on that device; contrast and motion follow the system settings until you change them.',
+              'Yes, with the Accessibility button next to the language: colours for colour blindness (blue and orange instead of green and red, in the PDFs too), larger text, high contrast, less motion, the highly legible Atkinson Hyperlegible Next typeface, the OpenDyslexic typeface for dyslexia (Atkinson in the PDFs), chart data always as tables and explanations always in view. The form to print follows the colours for colour blindness and the highly legible typeface, if chosen. The choices stay on that device; contrast and motion follow the system settings until you change them.',
             ],
           },
           {
@@ -1108,6 +1144,7 @@ export const en: Messages = {
       'At the bottom of the keypad you see the last touch; "Undo" takes it back, and takes back the last substitution too.',
       'For a substitution tap the number of whoever leaves, then "Substitution": on the right choose whoever comes in with the arrows, or type a new number with its name. Whoever came in with a substitution can leave only for the one they replaced to come back: the app already proposes that pair. After the return the pair is closed for the set; numbers that already took part in a substitution are grey. Every set starts afresh.',
       'The six keys on court are laid out as the zones, 4 3 2 at the net and 5 6 1 behind; the liberos are on the right. Tapping "Serve", whoever is due to serve is already chosen: after a reception or a missed serve of ours it is the next in the rotation. In "Lineup", "Rotate when the serve changes" makes the keys rotate too.',
+      'With "Record the opponent’s points and errors" turned on in "Sheet", the "Opponent" key records the opponent’s # (point) and = (error); the set score is worked out and proposed at "Close set".',
       '"Live stats" opens a summary of set and match, with facts on who is doing well or badly; "Back to the keypad" closes it.',
       'When you close a set the app asks who set, saying who it thinks it was: confirm or change. It is used for the DVW file.',
       'The touches entered with the keypad or the grid have an order and a time: on the scoresheet you find side-out and break point and "Download data in DVW", the DataVolley file to import into OpenVolleyScout for the video analysis.',
@@ -1204,8 +1241,10 @@ export const en: Messages = {
       P: { '=': 'Fault' },
     } as Record<string, Partial<Record<Evaluation, string>>>,
     colourLegend: 'Colours as in the charts: from green (most favourable) to red (least favourable). Always read the text.',
+    colourLegendColorblind: 'Colours as in the charts: from blue (most favourable) to orange (least favourable). Always read the text.',
     legacyLegend2: 'Cell full: mark the "+" and correct the total in the app. Setting =: second-touch fault.',
     legend1: 'One bubble for every ball touched: fill or cross it, always the first free one.',
+    opponentNote: 'Opponents: # opponent point, = opponent error. A rally ends with one closing evaluation (= or #), never with an error on each side.',
     legend2: 'Cell full: another sheet, same set and shirt number. Setting =: second-touch fault.',
     legend3: '#  double plus     +  plus     !  exclamation     -  minus     /  slash     =  double minus',
     after: (url: string) => `After filling in the form, visit ${url} and photograph it.`,
@@ -1224,6 +1263,8 @@ export const en: Messages = {
     still: 'Less motion',
     legible: 'Highly legible typeface',
     legibleHelp: 'Atkinson Hyperlegible Next, designed for low vision.',
+    dyslexic: 'Typeface for dyslexia',
+    dyslexicHelp: 'OpenDyslexic for the app; the PDFs use the narrower Atkinson Hyperlegible.',
     tables: 'Chart data always as tables',
     explain: 'Explanations always in view',
     reset: 'Back to the system settings',
@@ -1454,6 +1495,11 @@ export const en: Messages = {
       us: 'Us',
       them: 'Opponents',
       scoreMissing: 'The score looks empty on the sheet: enter it here if you know it.',
+      opponentTitle: 'Opponent',
+      opponentRead: (points: number, errors: number) => `On the strip: ${points} opponent points (#) and ${errors} opponent errors (=).`,
+      opponentDiffers: (worked: number, read: number, gap: number) => `The score and the touches give ${worked} opponent errors, the sheet has ${read}: the difference is ${gap}.`,
+      opponentUseScore: (worked: number) => `Use the count from the score (${worked})`,
+      opponentUseSheet: (read: number) => `Use the one marked on the sheet (${read})`,
       players: 'Players on the sheet',
       playersHint: 'The app counts the bubbles, but handwritten shirt numbers need to be entered here. Read the number in each crop and type it in the field beside it; a name may appear below the number.',
       libero: 'Libero',

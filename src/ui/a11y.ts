@@ -22,6 +22,8 @@ export interface A11y {
   readonly still: boolean;
   /** Atkinson Hyperlegible Next for the text. */
   readonly legible: boolean;
+  /** OpenDyslexic for the text, and in the PDFs. */
+  readonly dyslexic: boolean;
   /** Every "Show the data" open. */
   readonly tables: boolean;
   /** What every indicator measures, next to it. */
@@ -39,6 +41,7 @@ const system = (): A11y => ({
   contrast: query('(prefers-contrast: more)'),
   still: query('(prefers-reduced-motion: reduce)'),
   legible: false,
+  dyslexic: false,
   tables: false,
   explain: false,
 });
@@ -54,6 +57,7 @@ function stored(): Partial<A11y> {
       ...flag('contrast'),
       ...flag('still'),
       ...flag('legible'),
+      ...flag('dyslexic'),
       ...flag('tables'),
       ...flag('explain'),
       ...(v.text === 0 || v.text === 1 || v.text === 2 ? { text: v.text } : {}),
@@ -76,6 +80,7 @@ function apply() {
   set('contrast', current.contrast);
   set('still', current.still);
   set('legible', current.legible);
+  set('dyslexic', current.dyslexic);
 }
 
 function update() {

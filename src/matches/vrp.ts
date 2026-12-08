@@ -20,7 +20,7 @@ import { SET_NUMBERS, type SetNumber } from '../domain/model';
 import type { AttackTally, PhaseStats } from '../domain/phases';
 import type { Athlete } from '../athletes/matching';
 import { type Squad, normalizeTeam } from '../athletes/squads';
-import { type LoggedTouch, type Lineup, type MatchRecord, type Rally, type Substitution, OPTIONAL_CODES, type PlayerRecord, type SetRecord, type TallyRowRecord } from './record';
+import { type LoggedTouch, type OpponentEvent, type Lineup, type MatchRecord, type Rally, type Substitution, OPTIONAL_CODES, type PlayerRecord, type SetRecord, type TallyRowRecord } from './record';
 
 export const VRP_EXTENSION = 'vrp';
 export const VRP_MEDIA_TYPE = 'application/zip';
@@ -158,6 +158,14 @@ function readLog(v: unknown): LoggedTouch[] {
     .slice(0, 5000);
 }
 
+/** The opponent's points and errors entered with the keypad, in order, at most 500 in a set. */
+function readOpponentLog(v: unknown): OpponentEvent[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .flatMap((e) => (isObject(e) && typeof e.at === 'number' && Number.isFinite(e.at) && (e.kind === 'points' || e.kind === 'errors') ? [{ at: e.at, kind: e.kind as OpponentEvent['kind'] }] : []))
+    .slice(0, 500);
+}
+
 function readSet(v: unknown): SetRecord | null {
   if (!isObject(v) || !SET_NUMBERS.includes(v.number as SetNumber) || !Array.isArray(v.rows)) return null;
   const score = isObject(v.score) && count(v.score.team) !== null && count(v.score.opponent) !== null
@@ -169,9 +177,11 @@ function readSet(v: unknown): SetRecord | null {
   const rally = isObject(v.serve) ? readRally(v.serve.rally) : null;
   const serve = isObject(v.serve) && turned !== null && turned < 6 ? { rotation: turned, received: v.serve.received === true, ...(rally && { rally }) } : null;
   const phases = readPhases(v.phases);
+  const opponent = isObject(v.opponent) && count(v.opponent.points) !== null && count(v.opponent.errors) !== null ? { points: count(v.opponent.points)!, errors: count(v.opponent.errors)! } : null;
   const setter = shirt(v.setter);
   const rowIds = new Set(v.rows.map((r: unknown) => (isObject(r) ? r.id : null)));
   const log = readLog(v.log).filter((entry) => rowIds.has(entry.row));
+  const opponentLog = readOpponentLog(v.opponentLog);
   return {
     number: v.number as SetNumber,
     score,
@@ -180,7 +190,9 @@ function readSet(v: unknown): SetRecord | null {
     ...(subs.length && { subs }),
     ...(serve && { serve }),
     ...(phases && { phases }),
+    ...(opponent && { opponent }),
     ...(log.length && { log }),
+    ...(opponent && opponentLog.length && { opponentLog }),
     ...(setter !== null && { setter }),
   };
 }
@@ -205,6 +217,7 @@ export function readMatchRecord(v: unknown): MatchRecord | null {
     sets: (sets as SetRecord[]).sort((a, b) => a.number - b.number),
     ...(count(v.opponentErrors) !== null && { opponentErrors: count(v.opponentErrors)! }),
     ...(readUntracked(v.untracked) && { untracked: readUntracked(v.untracked)! }),
+    ...(v.trackOpponent === true && { trackOpponent: true }),
   };
 }
 

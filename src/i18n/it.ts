@@ -112,7 +112,7 @@ export const it = {
     phone: {
       eyebrow: 'In alternativa',
       title: 'Sullo smartphone: il tastierino',
-      text: 'Tocchi il numero e il fondamentale, nell’ordine che preferisci, poi la valutazione: il segno va da solo nella casella giusta del foglio. A inizio set scegli la formazione, con un nome breve sui tasti; con "Cambio" segni le sostituzioni e l’app propone il rientro previsto dalle regole.',
+      text: 'Tocchi il numero e il fondamentale, nell’ordine che preferisci, poi la valutazione: il segno va da solo nella casella giusta del foglio. A inizio set scegli la formazione, con un nome breve sui tasti; con "Cambio" segni le sostituzioni e l’app propone il rientro previsto dalle regole. Se vuoi, in "Foglio" accendi il tasto "Avversario" per registrare anche i punti e gli errori dell’avversario.',
       alt: 'Il tastierino sullo smartphone durante un tocco di attacco, e la finestra del cambio che propone il rientro del n. 13 al posto del n. 15',
       start: 'Inizia una nuova partita',
     },
@@ -170,6 +170,9 @@ export const it = {
     sortBy: 'Ordina per',
     edit: 'Modifica',
     export: 'Esporta',
+    vrpHint: 'Formato nativo di VolleyReport',
+    dvwHint: 'Formato per DataVolley',
+    noDvwHint: 'Il formato è .vrp. Il formato .dvw è possibile solo se i dati sono stati raccolti con il tastierino',
     delete: 'Elimina',
     confirmDelete: (title: string) => `Eliminare "${title}" dall’archivio del dispositivo? Se non l’hai esportata, non si potrà recuperare.`,
     deleted: (title: string) => `"${title}" eliminata.`,
@@ -315,6 +318,8 @@ export const it = {
         return `Set ${a.set}: il punteggio è in parità.`;
       case 'missing-number':
         return `Set ${a.set}, riga ${a.row}: ci sono tocchi ma manca il numero di divisa.`;
+      case 'opponent-strip':
+        return `Set ${a.set}: sulla striscia hai segnato ${a.marked} punti dell’avversario, dal punteggio ne risultano ${a.worked}.`;
       case 'points-above-score':
         return `Set ${a.set}: i punti diretti (${a.won}) superano il punteggio della squadra (${a.score}).`;
     }
@@ -420,6 +425,11 @@ export const it = {
 
   /** Live scouting on a tablet or a touch screen (the form as a sheet of counters). */
   formColumns: {
+    slotsCount: (n: number) => `${n} posti`,
+    fewerSlots: 'Un posto in meno',
+    moreSlots: 'Un posto in più',
+    opponentLabel: 'Aggiungi la striscia dei punti e degli errori avversari',
+    opponentText: 'Dopo i due liberi, una striscia (da 10 a 25 posti, 15 di partenza) con # (punto dell’avversario) e = (errore dell’avversario, punto per noi). È facoltativa: se non la compili, i punti si calcolano per differenza con il punteggio finale. Un fine azione non può essere attribuito a entrambe le squadre.',
     title: 'Modulo da stampare',
     text: 'Le colonne "#", "+", "-" e "=" ci sono sempre. Togli le "!" e le "/" che non rilevi: le altre colonne si allargano e i pallini diventano ovali, più facili da riempire. Il codice QR del foglio ricorda le colonne tolte, così la foto si legge da sola.',
     orderText: 'Sposta i fondamentali nell’ordine in cui li vuoi, da sinistra a destra; gli errori di alzata restano in fondo a destra. Il codice QR ricorda l’ordine: fotografa il foglio con il QR leggibile, perché dai soli pallini l’ordine non si riconosce.',
@@ -479,6 +489,18 @@ export const it = {
     keypadSkills: 'Fondamentale',
     keypadEvaluations: 'Valutazione',
     keypadHint: 'Tocca numero e fondamentale, nell’ordine che preferisci, poi la valutazione.',
+    opponentKey: 'Avversario',
+    opponentPointShort: '# punti',
+    opponentErrorShort: '= errori',
+    opponentPoint: 'Punto avv.',
+    opponentError: 'Errore avv.',
+    opponentOption: 'Registra punti ed errori dell’avversario',
+    opponentOptionText: 'Compare il tasto "Avversario": lo tocchi e poi scegli # (punto avversario) o = (errore avversario). Il punteggio del set si calcola da solo e viene proposto a "Chiudi set".',
+    undoOpponent: (point: boolean) => `−1 ${point ? 'punto' : 'errore'} avversario`,
+    opponentLast: (point: boolean) => `Avversario · ${point ? '#' : '='}`,
+    opponentWarnTitle: 'Azione già finita',
+    opponentWarnText: (touch: string) => `L’azione precedente (${touch}) era già finita. Registrando un punto o un errore dell’avversario inserisci una nuova azione: non esiste che un’azione finisca con un errore da una parte e un errore dall’altra. Un’azione finisce solo con una valutazione di chiusura, = o #. Vuoi continuare?`,
+    opponentWarnContinue: 'Continua',
     keypadLast: (touch: string) => `Ultimo tocco: ${touch}`,
     lineupTitle: (set: number) => `Formazione del set ${set}`,
     lineupText: 'I numeri in campo a inizio set, zona per zona, e i liberi: sono i tasti del tastierino.',
@@ -594,6 +616,10 @@ export const it = {
   dvw: {
     title: 'Scarica dati in DVW',
     text: 'I tocchi inseriti sullo schermo hanno un ordine e un orario: scarica la partita come file DataVolley (.dvw), importala in OpenVolleyScout, associa il video e indica il primo tocco. Potrai rivedere, per esempio, tutte le battute sbagliate di un numero. Il punteggio scambio per scambio è ricostruito dall’ordine dei tocchi e chi alza è dedotto (chi non riceve e attacca meno); nel file c’è solo la tua squadra.',
+    link: 'Dati per il video (DVW)',
+    openVolleyScoutBefore: 'Per sincronizzare i dati con il video usa ',
+    openVolleyScoutAfter: ' (scout.volleyserve.it): importa il file, associa il video e completa quello che manca. Se non hai registrato punti ed errori dell’avversario, gli scambi che l’avversario ha vinto da solo si ricostruiscono dal punteggio e vanno rivisti lì.',
+    opponentInFile: 'Nel file ci sono anche i punti e gli errori dell’avversario registrati con il tastierino, nei loro scambi. Se non sono stati raccolti con cura (uno dimenticato, o contato due volte, o dopo un’azione già finita) il punteggio nel file può contenere errori: controllalo in OpenVolleyScout.',
     download: 'Scarica il file .dvw',
     failed: 'Non è stato possibile preparare il file.',
     set: (set: number, touches: number, team: number, opponent: number) => `Set ${set}: ${plural(touches, 'tocco', 'tocchi')}, punteggio ricostruito ${team}-${opponent}.`,
@@ -638,6 +664,7 @@ export const it = {
     opponentErrors: 'Errori avversari',
     opponentErrorsMatch: (n: number) => `Errori avversari della partita: ${n}`,
     opponentErrorsSet: (n: number) => `Errori avversari del set: ${n}`,
+    opponentPoints: (n: number) => `Punti avversari non da nostri errori: ${n}`,
     opponentErrorsTotal: (n: number) => `Errori avversari totali: ${n}`,
     legend:
       'Voto: sul modello DataVolley · V-P: punti vinti meno punti persi · Pos%: ricezione positiva (#+) · Prf%: perfetta (#) · Mur: attacchi murati · Pt%: attacchi vincenti. Il punto indica zero o "non applicabile".',
@@ -835,6 +862,15 @@ export const it = {
             ],
           },
           {
+            id: 'opponent-keypad',
+            q: 'Come registro i punti e gli errori dell’avversario?',
+            a: [
+              'In "Foglio" accendi "Registra punti ed errori dell’avversario" (di default è spento). Nel tastierino compare il tasto "Avversario", alto quanto le due righe di numeri.',
+              'Toccalo: restano attivi solo # (punto avversario) e = (errore avversario). Il tasto ti mostra quanti ne hai già registrati, e in alto il punteggio diventa "Set 1 · 12–9". "Annulla" toglie l’ultimo.',
+              'Un errore avversario è un punto nostro; un nostro errore (per esempio una R=) è già un punto avversario, quindi non registrarlo di nuovo con "Avversario". A "Chiudi set" il punteggio è proposto dai conteggi: se lo cambi, vale quello che scrivi e i conteggi avversari del set vengono scartati.',
+            ],
+          },
+          {
             id: 'rotation',
             q: 'Il tastierino segue le zone e la rotazione?',
             a: [
@@ -966,7 +1002,7 @@ export const it = {
             id: 'accessibility',
             q: 'Posso cambiare colori, dimensione del testo o carattere?',
             a: [
-              'Sì, con il pulsante Accessibilità accanto alla lingua: colori per daltonismo (blu e arancio al posto di verde e rosso, anche nei PDF), testo più grande, contrasto alto, meno movimento, il carattere ad alta leggibilità Atkinson Hyperlegible Next, dati dei grafici sempre in tabella e spiegazioni sempre visibili. Le scelte restano su quel dispositivo; contrasto e movimento seguono le impostazioni del sistema finché non li cambi.',
+              'Sì, con il pulsante Accessibilità accanto alla lingua: colori per daltonismo (blu e arancio al posto di verde e rosso, anche nei PDF), testo più grande, contrasto alto, meno movimento, il carattere ad alta leggibilità Atkinson Hyperlegible Next, il carattere OpenDyslexic per la dislessia (nei PDF, Atkinson), dati dei grafici sempre in tabella e spiegazioni sempre visibili. Il modulo da stampare segue i colori per il daltonismo e il carattere ad alta leggibilità, se scelti. Le scelte restano su quel dispositivo; contrasto e movimento seguono le impostazioni del sistema finché non li cambi.',
             ],
           },
           {
@@ -1075,6 +1111,7 @@ export const it = {
       'In fondo al tastierino vedi l’ultimo tocco; "Annulla" lo toglie, e toglie anche l’ultimo cambio.',
       'Per un cambio tocca il numero di chi esce e poi "Cambio": a destra scegli chi entra con le frecce, o scrivi un numero nuovo con il suo nome. Chi è entrato con un cambio può uscire solo per far rientrare chi ha sostituito: l’app propone già quella coppia. Dopo il rientro la coppia è chiusa per il set; i numeri che hanno già fatto un cambio sono in grigio. Ogni set riparte da zero.',
       'I sei tasti in campo sono disposti come le zone, 4 3 2 a rete e 5 6 1 dietro; i liberi sono a destra. Toccando "Battuta" chi deve battere è già selezionato: dopo una ricezione o un nostro errore in battuta tocca a chi segue nella rotazione. In "Formazione", "Ruota al cambio di servizio" fa ruotare anche i tasti.',
+      'Con l’opzione "Registra punti ed errori dell’avversario" in "Foglio", il tasto "Avversario" registra # (punto) e = (errore) dell’avversario; il punteggio del set si calcola e viene proposto a "Chiudi set".',
       '"Statistiche live" apre un riepilogo di set e partita, con le frasi su chi va bene o male; "Torna al tastierino" lo chiude.',
       'Chiudendo il set l’app chiede chi ha alzato, dicendo chi pensa sia stato: conferma o cambia. Serve per il file DVW.',
       'I tocchi inseriti con il tastierino o la griglia hanno ordine e orario: nel tabellino trovi cambio palla e break point e "Scarica dati in DVW", il file DataVolley da importare in OpenVolleyScout per l’analisi video.',
@@ -1172,8 +1209,10 @@ export const it = {
       P: { '=': 'Fallo' },
     } as Record<string, Partial<Record<Evaluation, string>>>,
     colourLegend: 'Colori come nei grafici: dal verde (più favorevole) al rosso (meno favorevole). Leggere sempre il testo.',
+    colourLegendColorblind: 'Colori come nei grafici: dal blu (più favorevole) all’arancio (meno favorevole). Leggere sempre il testo.',
     legacyLegend2: 'Casella piena: segna il "+" e correggi il totale nell’app. Alzata =: fallo sul secondo tocco.',
     legend1: 'Un pallino per ogni pallone toccato: anneriscilo o barralo, sempre il primo libero.',
+    opponentNote: 'Avversari: # punto dell’avversario, = errore dell’avversario. Un’azione finisce con una sola chiusura (= o #), mai con un errore per parte.',
     legend2: 'Casella piena: altro foglio, stesso set e numero di divisa. Alzata =: fallo sul secondo tocco.',
     legend3: '#  doppio più     +  più     !  esclamativo     -  meno     /  barra     =  doppio meno',
     after: (url: string) => `Dopo che hai compilato il modulo visita ${url} e fotografalo.`,
@@ -1192,6 +1231,8 @@ export const it = {
     still: 'Meno movimento',
     legible: 'Carattere ad alta leggibilità',
     legibleHelp: 'Atkinson Hyperlegible Next, pensato per chi vede poco.',
+    dyslexic: 'Carattere per la dislessia',
+    dyslexicHelp: 'OpenDyslexic per l’app; nei PDF si usa Atkinson Hyperlegible, più stretto.',
     tables: 'Dati dei grafici sempre in tabella',
     explain: 'Spiegazioni sempre visibili',
     reset: 'Torna alle impostazioni del sistema',
@@ -1424,6 +1465,11 @@ export const it = {
       us: 'Noi',
       them: 'Avversari',
       scoreMissing: 'Il punteggio sembra vuoto sul foglio: scrivilo qui se lo conosci.',
+      opponentTitle: 'Avversari',
+      opponentRead: (points: number, errors: number) => `Sulla striscia: ${points} punti (#) e ${errors} errori (=) dell’avversario.`,
+      opponentDiffers: (worked: number, read: number, gap: number) => `Dal punteggio e dai tocchi risultano ${worked} errori avversari, sul foglio ne hai segnati ${read}: la differenza è ${gap}.`,
+      opponentUseScore: (worked: number) => `Usa il calcolo dal punteggio (${worked})`,
+      opponentUseSheet: (read: number) => `Usa quello segnato sul foglio (${read})`,
       players: 'Divise del foglio',
       playersHint: 'L’app conta i pallini, ma i numeri scritti a mano vanno trascritti qui. Leggi il numero di divisa in ogni ritaglio e inseriscilo nel campo accanto; sotto il numero può esserci il nome.',
       libero: 'Libero',

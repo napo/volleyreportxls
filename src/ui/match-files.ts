@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /** Saving matches to a .vrp file and reading them back. */
+import { buildDvw } from '../matches/dvw';
 import type { MatchRecord } from '../matches/record';
 import { VRP_EXTENSION, VRP_MEDIA_TYPE, exportVrp, importVrp, vrpFileName } from '../matches/vrp';
 import { type FileKind, saveFile } from '../platform/save-file';
@@ -24,4 +25,16 @@ export async function importMatchFile(archive: Archive, file: File): Promise<Imp
   await archive.importAthletes(athletes);
   await archive.importSquads(squads);
   return archive.importMatches(matches);
+}
+
+export const DVW: FileKind = { description: 'DataVolley', type: 'application/octet-stream', extension: 'dvw' };
+
+export const dvwFileName = (record: MatchRecord) => {
+  const teams = [record.teamName, record.opponentName].map((n) => n.trim()).filter(Boolean).join(' - ') || 'VolleyReport';
+  return `${[record.date, teams].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g, '_')}.dvw`;
+};
+
+/** The match as a DataVolley file, with the setter deduced from the touches. */
+export function exportDvw(record: MatchRecord) {
+  return saveFile(dvwFileName(record), async () => new TextEncoder().encode(buildDvw(record).text), DVW);
 }

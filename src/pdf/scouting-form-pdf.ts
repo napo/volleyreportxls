@@ -50,6 +50,8 @@ class Sheet {
     readonly fonts: PdfFonts,
     readonly texts: Messages,
     readonly logo: PDFImage | null,
+    /** Blue and orange instead of green and red (Accessibility). */
+    readonly colorblind = false,
   ) {}
 
   image(image: PDFImage, r: Rect) {
@@ -253,7 +255,7 @@ function drawGrid(s: Sheet) {
       for (const { evaluation, outer } of skill.evaluations) {
         const described = s.layout.evaluationCaptions;
         // The colours of the charts, lightened so that the text stays readable in black and white too.
-        if (described) s.fill(outer, rgb(...evaluationTint(skill.skill as Skill, evaluation)));
+        if (described) s.fill(outer, rgb(...evaluationTint(skill.skill as Skill, evaluation, 0.55, s.colorblind)));
         s.text(evaluation, outer.x, outer.y + (described && !small ? 3.4 : outer.height - (small ? 0.4 : 0.6)), small ? 7 : 9, { bold: true, align: 'center', width: outer.width });
         if (described && !small) {
           const caption = s.texts.form.evaluationCaptions[skill.skill]?.[evaluation] ?? '';
@@ -322,14 +324,44 @@ function drawGrid(s: Sheet) {
   for (const { x, top, bottom } of rules) s.vline(x, top, bottom, rule.thickness, rule.color);
 }
 
+/** The opponent strip: points (#, green) and errors (=, red) of the opponent, one bubble each. */
+function drawOpponent(s: Sheet) {
+  const strip = s.layout.opponent;
+  if (!strip) return;
+  s.text(s.texts.form.opponent, strip.title.x, strip.title.y + strip.title.height - 1, 7, { bold: true, align: 'center', width: strip.title.width });
+  strip.numbers.forEach((n, i) => {
+    const digits = String(i + 1).padStart(2, '0');
+    s.text(digits, n.x, n.y + n.height - 1, 5, { color: NUMBER, align: 'center', width: n.width });
+  });
+  for (const row of strip.rows) {
+    s.fill(row.label, rgb(...evaluationTint('A', row.symbol, 0.55, s.colorblind)));
+    s.box(row.label, 0.4);
+    s.text(row.symbol, row.label.x, row.label.y + row.label.height / 2 + 2, 12, { bold: true, align: 'center', width: row.label.width });
+    s.fill(row.outer, rgb(...evaluationTint('A', row.symbol, 0.18, s.colorblind)));
+    s.box(row.outer, 0.4);
+    // A heavier rule every five, to find the next free bubble.
+    for (const b of row.bubbles) {
+      s.circle(b);
+      if (b.number % 5 === 0 && b.number < row.bubbles.length) s.vline(b.x + b.width + (row.outer.width / row.bubbles.length - b.width) / 2, row.outer.y, row.outer.y + row.outer.height, 0.5, GUIDE);
+    }
+  }
+}
+
 function drawLegend(s: Sheet, page: FormPageId) {
   const [left, right] = s.layout.legend;
   s.text(s.texts.form.legend1, left.x, left.y + 4, 7.5, { bold: true });
   s.text(s.layout.evaluationCaptions ? s.texts.form.legend2 : s.texts.form.legacyLegend2, left.x, left.y + 8.5, 6.5, {
     color: LABEL,
   });
+  // With the strip of the opponent: what # and = mean there, and that a rally ends with one closing evaluation only.
+  if (s.layout.opponent) {
+    const note = s.texts.form.opponentNote;
+    let size = 6;
+    while (size > 4.6 && s.fonts.regular.widthOfTextAtSize(drawableText(s.fonts.regular, note), size) / MM > left.width) size -= 0.2;
+    s.text(note, left.x, left.y + 12.4, size, { color: LABEL });
+  }
   // Right: ratings, where to go with the filled-in form, credits; the project logo at the end.
-  s.text(s.layout.evaluationCaptions ? s.texts.form.colourLegend : s.texts.form.legend3, right.x, right.y + 3.2, s.layout.evaluationCaptions ? 6.2 : 7, { bold: true });
+  s.text(s.layout.evaluationCaptions ? (s.colorblind ? s.texts.form.colourLegendColorblind : s.texts.form.colourLegend) : s.texts.form.legend3, right.x, right.y + 3.2, s.layout.evaluationCaptions ? 6.2 : 7, { bold: true });
   s.text(s.texts.form.after(WEB_APP_URL.replace(/\/$/, '')), right.x, right.y + 6.4, 6.5);
   s.text(s.texts.form.credits(page.layoutVersion), right.x, right.y + 9.4, 6, { color: LABEL });
   if (s.logo) {
@@ -353,6 +385,8 @@ export interface ScoutingFormOptions {
   readonly texts?: Messages;
   /** PNG of the project logo, printed in the footer. */
   readonly logoPng?: Uint8Array;
+  /** Colours for colour blindness: blue and orange instead of green and red. */
+  readonly colorblind?: boolean;
 }
 
 export async function renderScoutingFormPdf(options: ScoutingFormOptions): Promise<Uint8Array> {
@@ -368,11 +402,12 @@ export async function renderScoutingFormPdf(options: ScoutingFormOptions): Promi
   // One sheet for every set when the set is marked by hand.
   const sets: readonly (SetNumber | null)[] = layout.setMarks ? [null] : options.sets ?? SET_NUMBERS;
   for (const setNumber of sets) {
-    const page: FormPageId = { layoutVersion: layout.version, setNumber, page: 1, hidden: layout.hidden, order: layout.order, rows: layout.playerRows };
-    const sheet = new Sheet(doc.addPage([layout.page.width * MM, layout.page.height * MM]), layout, fonts, texts, logo);
+    const page: FormPageId = { layoutVersion: layout.version, setNumber, page: 1, hidden: layout.hidden, order: layout.order, rows: layout.playerRows, ...(layout.opponent && { opponent: layout.opponent.rows[0]!.bubbles.length }) };
+    const sheet = new Sheet(doc.addPage([layout.page.width * MM, layout.page.height * MM]), layout, fonts, texts, logo, options.colorblind ?? false);
     drawMarkers(sheet);
     drawHeader(sheet, page);
     drawGrid(sheet);
+    drawOpponent(sheet);
     drawLegend(sheet, page);
   }
   return doc.save();

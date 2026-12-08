@@ -14,4 +14,6 @@ Font incorporati nei PDF generati dall'app (tabellino e modulo di rilevazione), 
 
 | `AtkinsonHyperlegibleNext-latin-wght.woff2`, `AtkinsonHyperlegibleNext-latin-ext-wght.woff2` | `google/fonts` `ofl/atkinsonhyperlegiblenext`, file variabili (wght 200–800, solo dritto) nei sottoinsiemi latin e latin-ext pubblicati da Fontsource (`@fontsource-variable/atkinson-hyperlegible-next` 5.3.0) | SIL OFL 1.1 (`OFL-AtkinsonHyperlegibleNext.txt`) |
 
+| `OpenDyslexic-400.woff2`, `OpenDyslexic-700.woff2` | `@fontsource/opendyslexic` 5.3.1, sottoinsieme latin | SIL OFL 1.1 (`OFL-OpenDyslexic.txt`) |
+
 Istanze generate con `fontTools.varLib.instancer`. Il carattere ad alta leggibilità è nel repository, non scaricato da npm: l'app lo serve da sé e il browser lo scarica solo quando l'opzione è attiva. I font dell'interfaccia web arrivano invece dai pacchetti `@fontsource-variable/*` (stessa licenza), inclusi nel bundle.

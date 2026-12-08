@@ -5,6 +5,15 @@
 import type { Lang } from '../../i18n';
 
 export function LanguageFlag({ lang }: { readonly lang: Lang }) {
+  if (lang === 'de') {
+    return (
+      <svg className="vr-flag" viewBox="0 0 5 3" aria-hidden="true">
+        <rect width="5" height="1" fill="#000" />
+        <rect y="1" width="5" height="1" fill="#dd0000" />
+        <rect y="2" width="5" height="1" fill="#ffce00" />
+      </svg>
+    );
+  }
   return lang === 'it' ? (
     <svg className="vr-flag" viewBox="0 0 3 2" aria-hidden="true">
       <rect width="1" height="2" fill="#009246" />

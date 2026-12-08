@@ -11,4 +11,5 @@ import type { Lang } from '../i18n';
 export const FORM_FILES: Readonly<Record<Lang, string>> = {
   it: 'forms/modulo-rilevazione.pdf',
   en: 'forms/scouting-form.pdf',
+  de: 'forms/spielprotokoll.pdf',
 };

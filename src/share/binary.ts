@@ -199,6 +199,9 @@ function writeTotals(w: Writer, r: MatchRecord, athlete: (id: string | undefined
   }
 }
 
+/** The sets a match carries in the link, in the order they are written. */
+const setsWritten = (kind: BinaryContent['kind'], r: MatchRecord) => r.sets.filter(kind === 'history' ? setIsPlayed : (s) => s.score || s.rows.length);
+
 /** The content as bytes (still to be compressed). Athlete ids must be those of forSharing (a000, a001…). */
 export function writeBinary(c: BinaryContent): Uint8Array {
   const w = new Writer();
@@ -223,7 +226,18 @@ export function writeBinary(c: BinaryContent): Uint8Array {
   w.counts();
   // Added later: the columns not recorded in each match (a mask over OPTIONAL_CODES), only when some are.
   const masks = c.matches.map((r) => OPTIONAL_CODES.reduce((mask, code, i) => (r.untracked?.includes(code) ? mask + 2 ** i : mask), 0));
-  if (masks.some(Boolean)) masks.forEach((mask) => w.int(mask));
+  // Then the opponent's points and errors recorded with the keypad, set by set (0: none). The masks come first
+  // (all zero if need be), so that a link without them reads as before.
+  const hasOpponent = c.matches.some((r) => setsWritten(c.kind, r).some((s) => s.opponent));
+  if (masks.some(Boolean) || hasOpponent) masks.forEach((mask) => w.int(mask));
+  if (hasOpponent) {
+    for (const r of c.matches) {
+      for (const s of setsWritten(c.kind, r)) {
+        w.int(s.opponent ? s.opponent.points + 1 : 0);
+        if (s.opponent) w.int(s.opponent.errors);
+      }
+    }
+  }
   return Uint8Array.from(w.bytes);
 }
 
@@ -301,6 +315,14 @@ export function readBinary(bytes: Uint8Array) {
       const mask = r.int();
       const untracked = OPTIONAL_CODES.filter((_, i) => Math.floor(mask / 2 ** i) % 2 === 1);
       if (untracked.length) Object.assign(match, { untracked });
+    }
+  }
+  if (r.more()) {
+    for (const match of matches) {
+      for (const set of match.sets) {
+        const points = r.int();
+        if (points) Object.assign(set, { opponent: { points: points - 1, errors: r.int() } });
+      }
     }
   }
   return { kind, expires, title, hidden, athletes, numbers, matches };

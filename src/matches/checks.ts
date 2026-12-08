@@ -16,6 +16,7 @@ export type Anomaly =
   | { readonly kind: 'missing-score'; readonly set: SetNumber }
   | { readonly kind: 'tied-score'; readonly set: SetNumber }
   | { readonly kind: 'missing-number'; readonly set: SetNumber; readonly row: number }
+  | { readonly kind: 'opponent-strip'; readonly set: SetNumber; readonly marked: number; readonly worked: number }
   | { readonly kind: 'points-above-score'; readonly set: SetNumber; readonly won: number; readonly score: number };
 
 export function findAnomalies(record: MatchRecord): Anomaly[] {
@@ -32,6 +33,11 @@ export function findAnomalies(record: MatchRecord): Anomaly[] {
       if (rowIsUsed(row) && row.playerNumber === null) anomalies.push({ kind: 'missing-number', set: set.number, row: index + 1 });
     });
     const setStats = stats.sets.find((s) => s.setNumber === set.number);
+    // The opponent strip against the points worked out by difference: a check, never a source.
+    if (set.score && set.opponent && setStats) {
+      const worked = Math.max(0, set.score.opponent - setStats.team.summary.pointsLost);
+      if (set.opponent.points !== worked) anomalies.push({ kind: 'opponent-strip', set: set.number, marked: set.opponent.points, worked });
+    }
     if (set.score && setStats?.opponentErrors?.inconsistent) {
       anomalies.push({ kind: 'points-above-score', set: set.number, won: setStats.team.summary.pointsWon, score: set.score.team });
     }

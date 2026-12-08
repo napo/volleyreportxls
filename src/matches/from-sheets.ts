@@ -23,6 +23,8 @@ export interface CheckedSheet {
   /** Counts corrected by the user, by `${row}:${code}`. */
   readonly corrections: Readonly<Record<string, number>>;
   readonly score: SetScore | null;
+  /** The strip's points and errors, when the user took them instead of the difference with the score. */
+  readonly opponent?: { readonly points: number; readonly errors: number };
 }
 
 export const correctionKey = (row: number, code: ScoutCodeString) => `${row}:${code}`;
@@ -53,7 +55,7 @@ export function setFromSheet(sheet: CheckedSheet): SetRecord {
     if (playerNumber === null && !row.numberWritten && Object.keys(counts).length === 0) return;
     used.push({ ...emptyRow(row.kind), playerNumber, counts });
   });
-  return { number: sheet.setNumber, score: sheet.score, rows: padded(used) };
+  return { number: sheet.setNumber, score: sheet.score, rows: padded(used), ...(sheet.opponent && { opponent: sheet.opponent }) };
 }
 
 /** As many rows as the paper form at least, players first. */
@@ -88,7 +90,9 @@ export function sumSets(a: SetRecord, b: SetRecord): SetRecord {
     for (const [code, n] of Object.entries(row.counts) as [ScoutCodeString, number][]) counts[code] = (counts[code] ?? 0) + n;
     used[same] = { ...used[same]!, counts };
   }
-  return { number: a.number, score: pointsOf(b.score) >= pointsOf(a.score) ? b.score : a.score, rows: padded(used) };
+  // Two sheets of one set: the strips add up when both have one.
+  const opponent = a.opponent && b.opponent ? { points: a.opponent.points + b.opponent.points, errors: a.opponent.errors + b.opponent.errors } : (a.opponent ?? b.opponent);
+  return { number: a.number, score: pointsOf(b.score) >= pointsOf(a.score) ? b.score : a.score, rows: padded(used), ...(opponent && { opponent }) };
 }
 
 /** Shirt numbers written in some of the sets but not in all of them. */

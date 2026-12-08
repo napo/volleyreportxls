@@ -11,28 +11,16 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { type DvwSetReport, buildDvw, dvwSets, hasDvwData, startingSetter, startingSix } from '../../matches/dvw';
 import type { MatchRecord } from '../../matches/record';
-import { type FileKind, type SavedFile, saveFile } from '../../platform/save-file';
+import { type SavedFile, saveFile } from '../../platform/save-file';
+import { DVW, dvwFileName as fileName } from '../match-files';
 import { isTauriApp } from '../../platform/updates';
 import { useArchive } from '../archive-context';
 import { SavedFileLink } from './SavedFileLink';
 
-const DVW: FileKind = { description: 'DataVolley', type: 'application/octet-stream', extension: 'dvw' };
-
-const fileName = (record: MatchRecord) => {
-  const teams = [record.teamName, record.opponentName].map((n) => n.trim()).filter(Boolean).join(' - ') || 'VolleyReport';
-  return `${[record.date, teams].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g, '_')}.dvw`;
-};
-
-export function DvwButton({ recordId }: { recordId: string }) {
-  const { m } = useI18n();
-  const t = m.dvw;
+/** The saved match, or null while loading or when it is not there. */
+function useRecord(recordId: string) {
   const { archive, revision } = useArchive();
   const [record, setRecord] = useState<MatchRecord | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState<SavedFile | null>(null);
-  const [sets, setSets] = useState<readonly DvwSetReport[] | null>(null);
-
   useEffect(() => {
     let active = true;
     archive?.getMatch(recordId).then((found) => active && setRecord(found ?? null));
@@ -40,6 +28,36 @@ export function DvwButton({ recordId }: { recordId: string }) {
       active = false;
     };
   }, [archive, recordId, revision]);
+  return { record, setRecord, archive };
+}
+
+/** Next to the PDF: a button to the DVW box below, shown only when the match has touches to export. */
+export function DvwLink({ recordId }: { recordId: string }) {
+  const { m } = useI18n();
+  const { record } = useRecord(recordId);
+  if (!record || !hasDvwData(record)) return null;
+  return (
+    <a
+      className="vr-btn vr-btn-secondary"
+      href="#dvw"
+      onClick={(e) => {
+        e.preventDefault();
+        document.getElementById('dvw')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }}
+    >
+      {m.dvw.link}
+    </a>
+  );
+}
+
+export function DvwButton({ recordId }: { recordId: string }) {
+  const { m } = useI18n();
+  const t = m.dvw;
+  const { record, setRecord, archive } = useRecord(recordId);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<SavedFile | null>(null);
+  const [sets, setSets] = useState<readonly DvwSetReport[] | null>(null);
 
   if (!record || !hasDvwData(record)) return null;
 
@@ -69,7 +87,7 @@ export function DvwButton({ recordId }: { recordId: string }) {
   };
 
   return (
-    <section className="vr-card">
+    <section className="vr-card" id="dvw">
       <div className="vr-card-head">
         <div>
           <h2>{t.title}</h2>
@@ -81,6 +99,14 @@ export function DvwButton({ recordId }: { recordId: string }) {
           </button>
         </div>
       </div>
+      <p className="vr-note">
+        {t.openVolleyScoutBefore}
+        <a href="https://scout.volleyserve.it" target="_blank" rel="noreferrer">
+          OpenVolleyScout
+        </a>
+        {t.openVolleyScoutAfter}
+      </p>
+      {record.sets.some((s) => s.opponentLog?.length) && <p className="vr-note">{t.opponentInFile}</p>}
       <fieldset className="vr-dvw-setters">
         <legend>{t.setterTitle}</legend>
         <p className="vr-note">{t.setterText}</p>

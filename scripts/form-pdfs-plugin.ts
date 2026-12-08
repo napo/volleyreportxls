@@ -5,6 +5,7 @@
 // and serves them from memory in the dev server.
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { de } from '../src/i18n/de';
 import { en } from '../src/i18n/en';
 import { it } from '../src/i18n/it';
 import { FORM_FILES } from '../src/pdf/form-files';
@@ -19,7 +20,7 @@ async function makeForms(): Promise<Map<string, Uint8Array>> {
     heading: asset('fonts/Montserrat-ExtraBold.ttf'),
   };
   const logoPng = asset('volleyreportxls-logo.png');
-  const texts = { it, en };
+  const texts = { it, en, de };
   const forms = new Map<string, Uint8Array>();
   for (const [lang, path] of Object.entries(FORM_FILES)) {
     forms.set(path, await renderScoutingFormPdf({ fonts, logoPng, texts: texts[lang as keyof typeof texts] }));

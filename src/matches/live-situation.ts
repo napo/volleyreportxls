@@ -196,3 +196,13 @@ export function setTally(set: SetRecord): Tally {
   const sum = (xs: readonly { count: number }[]) => xs.reduce((n, x) => n + x.count, 0);
   return { points: sum(pointsBy), errors: sum(errorsBy), pointsBy, errorsBy };
 }
+
+/**
+ * The score as the keypad has it: our points plus the opponent's errors against the opponent's points
+ * plus our errors. Only meaningful when the opponent is recorded with the keypad.
+ */
+export function liveScore(set: SetRecord): { readonly team: number; readonly opponent: number } {
+  const tally = setTally(set);
+  const against = set.opponent ?? { points: 0, errors: 0 };
+  return { team: tally.points + against.errors, opponent: against.points + tally.errors };
+}

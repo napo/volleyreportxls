@@ -156,13 +156,15 @@ export function calculateSetStats(
   setNumber: SetNumber,
   score: SetScore | null,
   tables: EvaluationTables = DATAVOLLEY_TABLES,
+  /** Opponent errors counted on the strip of the form: they replace the difference with the score. */
+  recordedErrors?: number,
 ): SetStats {
   const team = calculateStatLine(filterEvents(events, { setNumber }), tables);
   return {
     setNumber,
     score,
     team,
-    opponentErrors: score === null ? null : calculateOpponentErrors(score, team.summary.pointsWon),
+    opponentErrors: recordedErrors !== undefined ? { count: recordedErrors, inconsistent: false } : score === null ? null : calculateOpponentErrors(score, team.summary.pointsWon),
   };
 }
 
@@ -192,7 +194,7 @@ function playedSets(match: Match) {
 
 export function calculateMatchStats(match: Match, options: StatsOptions = {}): MatchStats {
   const { events, issues } = extractEvents(match);
-  const sets = playedSets(match).map((set) => calculateSetStats(events, set.number, set.score, options.tables));
+  const sets = playedSets(match).map((set) => calculateSetStats(events, set.number, set.score, options.tables, set.opponent?.errors));
   const team = calculateTeamStats(events, options);
   return {
     events,

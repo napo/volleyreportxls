@@ -9,10 +9,15 @@
 import { useEffect, useRef } from 'react';
 import grid from '../../assets/howto/6-tablet.webp';
 import gridEn from '../../assets/howto/6-tablet-en.webp';
+import gridDe from '../../assets/howto/6-tablet-de.webp';
 import keypad from '../../assets/howto/7a-tastierino.webp';
 import keypadEn from '../../assets/howto/7a-tastierino-en.webp';
-import { useI18n } from '../../i18n';
+import keypadDe from '../../assets/howto/7a-tastierino-de.webp';
+import { type Lang, useI18n } from '../../i18n';
 import { closeScoutModeNote, setShowScoutModeNote, useScoutModeNote } from '../guide';
+
+const GRID_IMAGE: Readonly<Record<Lang, string>> = { it: grid, en: gridEn, de: gridDe };
+const KEYPAD_IMAGE: Readonly<Record<Lang, string>> = { it: keypad, en: keypadEn, de: keypadDe };
 
 export function ScoutModeDialog() {
   const { m, lang } = useI18n();
@@ -38,7 +43,7 @@ export function ScoutModeDialog() {
 
       <div className="vr-scout-mode-options">
         <figure>
-          <img src={lang === 'en' ? gridEn : grid} alt={t.gridAlt} />
+          <img src={GRID_IMAGE[lang]} alt={t.gridAlt} />
           <figcaption>
             <span className="vr-btn vr-btn-secondary vr-btn-small vr-scout-mode-button" aria-hidden="true">
               {m.live.toGrid}
@@ -47,7 +52,7 @@ export function ScoutModeDialog() {
           </figcaption>
         </figure>
         <figure>
-          <img className="portrait" src={lang === 'en' ? keypadEn : keypad} alt={t.keypadAlt} />
+          <img className="portrait" src={KEYPAD_IMAGE[lang]} alt={t.keypadAlt} />
           <figcaption>
             <span className="vr-live-tool vr-scout-mode-button" aria-hidden="true">
               <strong>{m.live.toKeypad}</strong>

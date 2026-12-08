@@ -22,6 +22,7 @@ Evoluzione web di VolleyReportXLS: si rileva la partita a penna su un modulo A4 
 **Rilevazione sullo schermo**
 - Griglia sul tablet (lo stesso foglio, un tocco per casella) o tastierino sullo smartphone (numero e fondamentale nell'ordine preferito, poi la valutazione).
 - All'inizio della partita, e quando serve con "Foglio", si sceglie com'è fatto il foglio: colonne, ordine dei fondamentali, righe.
+- Punti ed errori dell'avversario: sulla carta, con una striscia opzionale nel modulo letta dalle foto; sullo schermo, con il tasto "Avversario" del tastierino (opzione di "Foglio"). Il tabellino li ricava sempre per differenza dal punteggio.
 - Tastierino con tasti disposti per zone, rotazione al cambio di servizio e chi batte già selezionato, cambi, legenda delle valutazioni e statistiche live del set.
 
 **Report**
