@@ -64,11 +64,13 @@ function changes(version) {
   return text.slice(english.index + english[0].length).trim().replace(/^#{2,3}\s+/gm, '#### ');
 }
 
+// REUSE-IgnoreStart (header written into CHANGELOG.md, not this file's own licence)
 const lines = [
   '<!--',
   'SPDX-FileCopyrightText: 2026 Maurizio Napolitano <maurizio.napolitano@gmail.com>',
   'SPDX-License-Identifier: CC-BY-4.0',
   '-->',
+// REUSE-IgnoreEnd
   '',
   '# Changelog',
   '',
