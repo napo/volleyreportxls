@@ -1041,7 +1041,7 @@ export const en: Messages = {
             id: 'accessibility',
             q: 'Can I change colours, text size or typeface?',
             a: [
-              'Yes, with the Accessibility button next to the language: colours for colour blindness (blue and orange instead of green and red, in the PDFs too), larger text, high contrast, less motion, the highly legible Atkinson Hyperlegible Next typeface, the OpenDyslexic typeface for dyslexia (Atkinson in the PDFs), chart data always as tables and explanations always in view. The form to print follows the colours for colour blindness and the highly legible typeface, if chosen. The choices stay on that device; contrast and motion follow the system settings until you change them.',
+              'Yes, with the Accessibility button next to the language: colours for colour blindness (blue and orange instead of green and red, in the PDFs too), larger text, light or dark theme, high contrast, less motion, the highly legible Atkinson Hyperlegible Next typeface, the OpenDyslexic typeface for dyslexia (Atkinson in the PDFs), chart data always as tables and explanations always in view. The form to print follows the colours for colour blindness and the highly legible typeface, if chosen. The choices stay on that device; contrast and motion follow the system settings until you change them.',
             ],
           },
           {
@@ -1219,6 +1219,8 @@ export const en: Messages = {
     downloadNew: 'Download the new version',
     updateNow: 'Update now',
     later: 'Later',
+    webAvailable: 'A new version of VolleyReport is ready. Updating reloads the page: saved data stays on the device.',
+    webUpdating: 'Updating…',
   },
 
   form: {
@@ -1263,6 +1265,8 @@ export const en: Messages = {
     intro: 'The choices stay on this device. Contrast and motion follow the system settings until you change them here.',
     colorblind: 'Colours for colour blindness',
     colorblindHelp: 'Blue and orange instead of green and red, in the PDFs too.',
+    theme: 'Theme',
+    themes: ['System', 'Light', 'Dark'],
     text: 'Text size',
     textSizes: ['Normal', 'Large', 'Larger'],
     contrast: 'High contrast',

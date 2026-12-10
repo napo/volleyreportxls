@@ -1008,7 +1008,7 @@ export const it = {
             id: 'accessibility',
             q: 'Posso cambiare colori, dimensione del testo o carattere?',
             a: [
-              'Sì, con il pulsante Accessibilità accanto alla lingua: colori per daltonismo (blu e arancio al posto di verde e rosso, anche nei PDF), testo più grande, contrasto alto, meno movimento, il carattere ad alta leggibilità Atkinson Hyperlegible Next, il carattere OpenDyslexic per la dislessia (nei PDF, Atkinson), dati dei grafici sempre in tabella e spiegazioni sempre visibili. Il modulo da stampare segue i colori per il daltonismo e il carattere ad alta leggibilità, se scelti. Le scelte restano su quel dispositivo; contrasto e movimento seguono le impostazioni del sistema finché non li cambi.',
+              'Sì, con il pulsante Accessibilità accanto alla lingua: colori per daltonismo (blu e arancio al posto di verde e rosso, anche nei PDF), testo più grande, tema chiaro o scuro, contrasto alto, meno movimento, il carattere ad alta leggibilità Atkinson Hyperlegible Next, il carattere OpenDyslexic per la dislessia (nei PDF, Atkinson), dati dei grafici sempre in tabella e spiegazioni sempre visibili. Il modulo da stampare segue i colori per il daltonismo e il carattere ad alta leggibilità, se scelti. Le scelte restano su quel dispositivo; contrasto e movimento seguono le impostazioni del sistema finché non li cambi.',
             ],
           },
           {
@@ -1186,6 +1186,8 @@ export const it = {
     downloadNew: 'Scarica la nuova versione',
     updateNow: 'Aggiorna ora',
     later: 'Più tardi',
+    webAvailable: 'È pronta una nuova versione di VolleyReport. Aggiornando, la pagina si ricarica: i dati salvati restano sul dispositivo.',
+    webUpdating: 'Aggiornamento in corso…',
   },
 
   /** Texts printed on the scouting form. */
@@ -1231,6 +1233,8 @@ export const it = {
     intro: 'Le scelte restano su questo dispositivo. Contrasto e movimento seguono le impostazioni del sistema finché non li cambi qui.',
     colorblind: 'Colori per daltonismo',
     colorblindHelp: 'Blu e arancio al posto di verde e rosso, anche nei PDF.',
+    theme: 'Tema',
+    themes: ['Sistema', 'Chiaro', 'Scuro'],
     text: 'Dimensione del testo',
     textSizes: ['Normale', 'Grande', 'Molto grande'],
     contrast: 'Contrasto alto',

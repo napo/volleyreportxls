@@ -19,6 +19,8 @@ function AccessIcon() {
 
 const SWITCHES = ['colorblind', 'contrast', 'still', 'legible', 'dyslexic', 'tables', 'explain'] as const satisfies readonly (keyof A11y)[];
 
+const THEMES = ['system', 'light', 'dark'] as const satisfies readonly A11y['theme'][];
+
 export function AccessibilityMenu() {
   const { m } = useI18n();
   const t = m.a11y;
@@ -54,6 +56,16 @@ export function AccessibilityMenu() {
         <div id={panel} className="vr-access-panel" role="group" aria-label={t.label}>
           <p className="vr-access-title">{t.label}</p>
           <p className="vr-note">{t.intro}</p>
+          <fieldset className="vr-access-text">
+            <legend>{t.theme}</legend>
+            <div className="vr-indicator-choice">
+              {THEMES.map((value, i) => (
+                <button key={value} type="button" aria-pressed={choices.theme === value} onClick={() => setA11y({ theme: value })}>
+                  {t.themes[i]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="vr-access-text">
             <legend>{t.text}</legend>
             <div className="vr-indicator-choice">

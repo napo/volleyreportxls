@@ -6,13 +6,15 @@
  * text, high contrast, less motion, a highly legible typeface, the data of
  * the charts always in tables, explanations always in view.
  *
- * Contrast and motion follow the system until the user chooses. The choices
+ * Theme, contrast and motion follow the system until the user chooses. The choices
  * are written on <html> as data attributes (for the CSS) and read by the
  * charts, like the language.
  */
 import { useSyncExternalStore } from 'react';
 
 export interface A11y {
+  /** Colour theme: the system's, or light, or dark. */
+  readonly theme: 'system' | 'light' | 'dark';
   /** Blue and orange instead of green and red. */
   readonly colorblind: boolean;
   /** 0 normal, 1 large, 2 larger. */
@@ -36,6 +38,7 @@ const query = (q: string) => globalThis.matchMedia?.(q).matches ?? false;
 
 /** What the system asks for, before any choice in the app. */
 const system = (): A11y => ({
+  theme: 'system',
   colorblind: false,
   text: 0,
   contrast: query('(prefers-contrast: more)'),
@@ -60,6 +63,7 @@ function stored(): Partial<A11y> {
       ...flag('dyslexic'),
       ...flag('tables'),
       ...flag('explain'),
+      ...(v.theme === 'system' || v.theme === 'light' || v.theme === 'dark' ? { theme: v.theme } : {}),
       ...(v.text === 0 || v.text === 1 || v.text === 2 ? { text: v.text } : {}),
     };
   } catch {
@@ -71,10 +75,15 @@ let choices = stored();
 let current: A11y = { ...system(), ...choices };
 const listeners = new Set<() => void>();
 
+/** Whether the dark theme is in effect: chosen, or the system's when nothing is chosen. */
+export const isDark = (a: Pick<A11y, 'theme'> = current) => a.theme === 'dark' || (a.theme === 'system' && query('(prefers-color-scheme: dark)'));
+
 function apply() {
   if (typeof document === 'undefined') return;
   const d = document.documentElement.dataset;
   const set = (key: string, on: boolean, value = 'on') => (on ? (d[key] = value) : delete d[key]);
+  set('theme', isDark(current), 'dark');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark(current) ? '#12181d' : '#F4F4F4');
   set('colorblind', current.colorblind);
   set('text', current.text > 0, String(current.text));
   set('contrast', current.contrast);
@@ -91,7 +100,7 @@ function update() {
 apply();
 
 // A change of the system settings counts until the user chooses in the app.
-for (const q of ['(prefers-contrast: more)', '(prefers-reduced-motion: reduce)']) {
+for (const q of ['(prefers-contrast: more)', '(prefers-reduced-motion: reduce)', '(prefers-color-scheme: dark)']) {
   globalThis.matchMedia?.(q).addEventListener?.('change', update);
 }
 

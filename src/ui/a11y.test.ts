@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Maurizio Napolitano <maurizio.napolitano@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { a11y, a11yChanged, resetA11y, scrollBehavior, setA11y } from './a11y';
+import { a11y, a11yChanged, isDark, resetA11y, scrollBehavior, setA11y } from './a11y';
 import { lostColor, scaleColors, wonColor } from './charts/tokens';
 import { SCALE_COLORS } from '../report/evaluation-colors';
 
@@ -23,4 +23,15 @@ test('back to the system settings', () => {
   resetA11y();
   expect(a11y().explain).toBe(false);
   expect(a11yChanged()).toBe(false);
+});
+
+test('the theme: dark on request, light on request, the system one until chosen', () => {
+  expect(a11y().theme).toBe('system');
+  expect(isDark()).toBe(false); // no system preference in the test environment
+  setA11y({ theme: 'dark' });
+  expect(isDark()).toBe(true);
+  setA11y({ theme: 'light' });
+  expect(isDark()).toBe(false);
+  resetA11y();
+  expect(a11y().theme).toBe('system');
 });

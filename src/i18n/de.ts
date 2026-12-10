@@ -1041,7 +1041,7 @@ export const de: Messages = {
             id: 'accessibility',
             q: 'Kann ich Farben, Textgröße oder Schriftart ändern?',
             a: [
-              'Ja, mit der Schaltfläche Barrierefreiheit neben der Sprache: Farben für Farbenblindheit (Blau und Orange statt Grün und Rot, auch in den PDFs), größerer Text, hoher Kontrast, weniger Bewegung, die gut lesbare Schriftart Atkinson Hyperlegible Next, die Schrift OpenDyslexic für Legasthenie (in den PDFs Atkinson), Diagrammdaten immer als Tabellen und Erklärungen immer sichtbar. Das Formular zum Drucken folgt den Farben für Farbenblindheit und der gut lesbaren Schrift, wenn gewählt. Die Auswahl bleibt auf diesem Gerät; Kontrast und Bewegung folgen den Systemeinstellungen, bis du sie änderst.',
+              'Ja, mit der Schaltfläche Barrierefreiheit neben der Sprache: Farben für Farbenblindheit (Blau und Orange statt Grün und Rot, auch in den PDFs), größerer Text, helles oder dunkles Design, hoher Kontrast, weniger Bewegung, die gut lesbare Schriftart Atkinson Hyperlegible Next, die Schrift OpenDyslexic für Legasthenie (in den PDFs Atkinson), Diagrammdaten immer als Tabellen und Erklärungen immer sichtbar. Das Formular zum Drucken folgt den Farben für Farbenblindheit und der gut lesbaren Schrift, wenn gewählt. Die Auswahl bleibt auf diesem Gerät; Kontrast und Bewegung folgen den Systemeinstellungen, bis du sie änderst.',
             ],
           },
           {
@@ -1219,6 +1219,8 @@ export const de: Messages = {
     downloadNew: 'Neue Version herunterladen',
     updateNow: 'Jetzt aktualisieren',
     later: 'Später',
+    webAvailable: 'Eine neue Version von VolleyReport ist bereit. Beim Aktualisieren wird die Seite neu geladen: gespeicherte Daten bleiben auf dem Gerät.',
+    webUpdating: 'Aktualisierung läuft…',
   },
 
   form: {
@@ -1263,6 +1265,8 @@ export const de: Messages = {
     intro: 'Die Auswahl bleibt auf diesem Gerät. Kontrast und Bewegung folgen den Systemeinstellungen, bis du sie hier änderst.',
     colorblind: 'Farben für Farbenblindheit',
     colorblindHelp: 'Blau und Orange statt Grün und Rot, auch in den PDFs.',
+    theme: 'Design',
+    themes: ['System', 'Hell', 'Dunkel'],
     text: 'Textgröße',
     textSizes: ['Normal', 'Groß', 'Größer'],
     contrast: 'Hoher Kontrast',

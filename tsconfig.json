@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "types": ["node", "vitest/globals"]
   },
-  "include": ["src", "vite.config.ts", "scripts/form-pdfs-plugin.ts"]
+  "include": ["src", "vite.config.ts", "scripts/form-pdfs-plugin.ts", "scripts/sw-plugin.ts"]
 }

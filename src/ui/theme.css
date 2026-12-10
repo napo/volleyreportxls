@@ -5524,3 +5524,102 @@ output.vr-sub-name {
   align-items: center;
   margin: 0.5rem 0;
 }
+
+/* Dark theme (Accessibility, or the system's): the main screens. The charts stay on a light
+   ground, as do the PDFs, so their colours keep the meaning they were chosen for. */
+:root[data-theme='dark'] {
+  --vr-good: #66bb6a;
+  --vr-good-soft: #17301a;
+  --vr-good-ink: #a5d6a7;
+  --vr-bad: #ef6b6b;
+  --vr-bad-soft: #3a1b1b;
+  --vr-bad-ink: #f4a3a3;
+  --vr-blue: #4ba8d4;
+  --vr-blue-soft: #12303d;
+  --vr-orange-text: #f0a366;
+  --vr-orange-soft: #3a2414;
+  --vr-bg: #12181d;
+  --vr-surface: #1b232a;
+  --vr-border: rgba(255, 255, 255, 0.14);
+  --vr-border-hover: rgba(255, 255, 255, 0.3);
+  --vr-text: #d3d9de;
+  --vr-heading: #f1f4f6;
+  --vr-muted: #9ba6af;
+  /* Navy is ink and line in the CSS: a light blue on the dark ground (buttons below use --vr-fill). */
+  --vr-navy: #5fb3de;
+  --vr-navy-soft: #8cc9e8;
+  --vr-accent: #5fb3de;
+  --vr-accent-hover: #2a7ca8;
+  --vr-accent-contrast: #ffffff;
+  /* Ground of filled buttons, under white text (5.5:1; the light blue above is for text and lines). */
+  --vr-fill: #1f6f9c;
+  --vr-band-a: #1a2a33;
+  --vr-band-b: #2a231a;
+  --vr-band-a-head: #213a47;
+  --vr-band-b-head: #3a2f20;
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] .vr-chart {
+  padding: 0.25rem;
+  border-radius: var(--vr-radius);
+  background: #ffffff;
+}
+
+/* Photographed sheets and form previews are paper: they stay light. */
+:root[data-theme='dark'] img {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'][data-contrast] {
+  --vr-text: #ffffff;
+  --vr-heading: #ffffff;
+  --vr-muted: #cbd3d9;
+  --vr-border: rgba(255, 255, 255, 0.6);
+  --vr-border-hover: rgba(255, 255, 255, 0.8);
+}
+
+:root[data-theme='dark'][data-contrast] .vr-table th,
+:root[data-theme='dark'][data-contrast] .vr-table td {
+  border-bottom-color: #8a959e;
+}
+
+:root[data-theme='dark'] .vr-navbar {
+  background: rgba(18, 24, 29, 0.94);
+}
+
+:root[data-theme='dark'] .vr-table th,
+:root[data-theme='dark'] .vr-table td {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Filled buttons and marks: the darker blue ground, so white text stays readable (AA). */
+:root[data-theme='dark'] .vr-nav-item.active::after,
+:root[data-theme='dark'] .vr-step-number,
+:root[data-theme='dark'] .vr-guide-dots button.active,
+:root[data-theme='dark'] .vr-btn-primary,
+:root[data-theme='dark'] .vr-btn-secondary[aria-pressed='true'],
+:root[data-theme='dark'] .vr-choice:has(input:checked),
+:root[data-theme='dark'] .vr-score-partials span.won,
+:root[data-theme='dark'] .vr-code-letter,
+:root[data-theme='dark'] .vr-player-number,
+:root[data-theme='dark'] .vr-choice.selected,
+:root[data-theme='dark'] .vr-score-partials button.won,
+:root[data-theme='dark'] .vr-segmented button.selected,
+:root[data-theme='dark'] .vr-stepper button:last-child,
+:root[data-theme='dark'] .vr-live-set.current,
+:root[data-theme='dark'] .vr-live-head,
+:root[data-theme='dark'] .vr-indicator-choice button[aria-pressed='true'],
+:root[data-theme='dark'] .vr-keypad-key.chosen,
+:root[data-theme='dark'] .vr-keypad-skill.chosen,
+:root[data-theme='dark'] .vr-sub-due .vr-chip.active,
+:root[data-theme='dark'] .vr-info-popup,
+:root[data-theme='dark'] .vr-info-tab.active {
+  border-color: var(--vr-fill);
+  background: var(--vr-fill);
+}
+
+:root[data-theme='dark'] .vr-btn-primary:hover:not(:disabled) {
+  border-color: var(--vr-accent-hover);
+  background: var(--vr-accent-hover);
+}

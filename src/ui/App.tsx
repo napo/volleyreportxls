@@ -12,6 +12,7 @@ import { ArchiveProvider, useSync } from './archive-context';
 import { GuideDialog } from './components/GuideDialog';
 import { ScoutModeDialog } from './components/ScoutModeDialog';
 import { UpdateNotice } from './components/UpdateNotice';
+import { WebUpdateNotice } from './components/WebUpdateNotice';
 import { useMatchReport } from './match-report';
 import { type Route, SAMPLE_ID, TABS, type Tab, href, isSectionPage, parseRoute, tabOf } from './routes';
 import { HomeView } from './views/HomeView';
@@ -303,6 +304,7 @@ export function App() {
       </nav>
 
       <UpdateNotice />
+      <WebUpdateNotice />
       <GuideDialog />
       <ScoutModeDialog />
 

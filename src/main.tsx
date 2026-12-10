@@ -8,6 +8,7 @@ import './ui/theme.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
+import { registerServiceWorker } from './platform/service-worker';
 
 // After a new version of the site is published, a page opened before it asks for code files
 // that no longer exist (e.g. the PDF module): reload once to get the new version.
@@ -30,3 +31,5 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+registerServiceWorker();
