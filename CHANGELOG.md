@@ -13,6 +13,23 @@ Version numbers: the middle number changes when something new arrives, the last 
 
 Detailed notes in Italian and English for each version are in [docs/releases](docs/releases).
 
+## 0.28.0 — 2026-12-10
+
+#### Light or dark theme
+
+- "Accessibility" has a new "Theme" choice: System, Light or Dark. By default the app follows the device theme; the choice stays on that device.
+- The dark theme covers the main screens. Charts stay on a light ground, and PDFs and exported images stay light, so the colours keep their meaning.
+- Text on filled buttons is always clearly readable, also with high contrast and colours for colour blindness.
+
+#### Offline use (web version)
+
+- After the first visit the web version also opens without a connection.
+- When a new version is out, a notice appears: "Update now" reloads the page, "Later" closes it. Saved data stays on the device. The installed apps do not change: they have their own updater.
+
+#### Under the hood
+
+- An automatic check verifies that the licences of the libraries in use are compatible with the project licence (AGPL-3.0 or later).
+
 ## 0.27.1 — 2026-12-08
 
 #### Match list
