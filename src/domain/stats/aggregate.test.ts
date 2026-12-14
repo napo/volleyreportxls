@@ -21,8 +21,8 @@ const player = (n: number) => stats.players.find((p) => p.player.number === n)!;
 describe('calculateMatchStats', () => {
   test('V-P = won − lost in serve, reception, attack and block (P= excluded)', () => {
     expect(player(7).match.summary).toMatchObject({ pointsWon: 3, pointsLost: 4, balance: -1 });
-    expect(player(9).match.summary).toMatchObject({ pointsWon: 1, pointsLost: 2, balance: -1 });
-    expect(player(9).match.summary.lostBySkill).toEqual({ B: 0, R: 1, A: 1, M: 0, P: 1, F: 0 });
+    expect(player(9).match.summary).toMatchObject({ pointsWon: 1, pointsLost: 1, balance: 0 });
+    expect(player(9).match.summary.lostBySkill).toEqual({ B: 0, R: 0, A: 1, M: 0, P: 1, F: 0 });
   });
 
   test('player statistics include all their lines, also several in the same set', () => {

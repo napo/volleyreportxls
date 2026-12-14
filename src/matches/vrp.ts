@@ -218,6 +218,7 @@ export function readMatchRecord(v: unknown): MatchRecord | null {
     ...(count(v.opponentErrors) !== null && { opponentErrors: count(v.opponentErrors)! }),
     ...(readUntracked(v.untracked) && { untracked: readUntracked(v.untracked)! }),
     ...(v.trackOpponent === true && { trackOpponent: true }),
+    ...(v.setsToWin === 2 && { setsToWin: 2 as const }),
   };
 }
 

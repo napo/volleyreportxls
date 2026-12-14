@@ -202,7 +202,7 @@ Con zero tentativi ogni quota vale 0 nel dominio e `null` ("non applicabile") ne
 | Indicatore | Definizione (manuale §9.7.1) | Campo |
 |---|---|---|
 | Punti Tot | punti conquistati in battuta, attacco e muro (effetti vincenti: `B#`, `A#`, `M#`) | `summary.pointsWon` |
-| Punti persi | persi in battuta, ricezione, attacco e muro (effetti perdenti: `B=`, `R=`, `R/`, `A=`, `A/`, `M=`, `M/`) | `summary.pointsLost` |
+| Punti persi | persi in battuta, ricezione, attacco e muro (effetti perdenti: `B=`, `R=`, `A=`, `A/`, `M=`, `M/`) | `summary.pointsLost` |
 | **V-P** | vinti − persi | `summary.balance` |
 | Persi per fondamentale | effetti perdenti di ogni fondamentale, anche muro e alzata | `summary.lostBySkill` |
 | **Er.Av** (set) | punti del set − punti in battuta − in attacco − a muro | `calculateOpponentErrors` |
@@ -257,7 +257,7 @@ Il **voto aggiuntivo del palleggiatore** (attacchi della squadra dopo ricezione 
 
 ### Altri report
 
-- **Vinti-Persi**: `Tabellino.pointsBreakdown`. Vinti per battuta, attacco, muro ed errori avversari; persi per ogni fondamentale secondo gli effetti per punto, quindi l'attacco perde anche su `A/` e la ricezione su `R=` e `R/`.
+- **Vinti-Persi**: `Tabellino.pointsBreakdown`. Vinti per battuta, attacco, muro ed errori avversari; persi per ogni fondamentale secondo gli effetti per punto, quindi l'attacco perde anche su `A/` e la ricezione solo su `R=` (decisione di progetto: `R/` è negativa ma non perde il punto, a differenza del DataVolley predefinito).
 - **Grafici** (scheda Grafici, **Apache ECharts** con importazione selettiva e renderer SVG, caricata solo all'apertura). I dati vengono da `report/chart-data.ts`, funzioni pure e testate; i grafici sono in `ui/charts/`.
   - *Squadra*:
     - riquadri con punti diretti, V-P, errori avversari, ricezione Pos%, attacco Pt%;

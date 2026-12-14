@@ -41,12 +41,15 @@ const weights = (eq: number, slash: number, minus: number, bang: number, plus: n
 
 /**
  * DataVolley 4 defaults (DataVolley skill letters: S=B, B=M, E=P), with one
- * project change: a block net touch (M/) loses the point too.
+ * two project changes: a block net touch (M/) loses the point too, and a
+ * reception "/" does not.
  */
 export const DATAVOLLEY_TABLES: EvaluationTables = {
   pointEffects: {
     B: { won: ['#'], lost: ['='] },
-    R: { won: [], lost: ['=', '/'] },
+    // DataVolley's default loses the point on R/ too; here R/ (ball sent straight
+    // over, or a free ball) is only a negative touch: the rally goes on (project decision).
+    R: { won: [], lost: ['='] },
     A: { won: ['#'], lost: ['=', '/'] },
     // DataVolley's default loses the point on M= only; M/ (net touch) is added
     // because it gives the point to the opponent as well (project decision).

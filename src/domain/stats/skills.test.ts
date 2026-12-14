@@ -36,7 +36,7 @@ describe('reception', () => {
   test('Prf% is # / total', () => expect(stats.perfectRate).toBe(2 / 8));
   test('efficiency is (# + +) / total', () => expect(stats.efficiency).toBe(3 / 8));
   test('index weights = −3, / −3, - −1, ! 0, + 7, # 10', () => expect(stats.index).toBe((20 + 7 - 1 - 3 - 6) / 8));
-  test('R= and R/ lose the rally', () => expect([stats.won, stats.lost, stats.errors]).toEqual([0, 3, 2]));
+  test('R= loses the rally, R/ does not (project decision)', () => expect([stats.won, stats.lost, stats.errors]).toEqual([0, 2, 2]));
 });
 
 describe('attack', () => {

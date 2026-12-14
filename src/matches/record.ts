@@ -131,6 +131,8 @@ export interface MatchRecord {
   readonly untracked?: readonly ScoutCodeString[];
   /** The keypad of the live sheet also records the opponent's points and errors (option of the sheet, off by default). */
   readonly trackOpponent?: boolean;
+  /** Sets needed to win: 2 for a best-of-three (tournaments), absent for the usual best-of-five (3). */
+  readonly setsToWin?: 2 | 3;
 }
 
 /**
@@ -211,24 +213,34 @@ export function withNumbersFromPreviousSet(record: MatchRecord, number: SetNumbe
   return { ...record, sets: record.sets.map((s) => (s.number === number ? { ...s, rows } : s)) };
 }
 
-/** Sets needed to win a match. */
+/** Sets needed to win a match, when the match does not say otherwise (best of five). */
 export const SETS_TO_WIN = 3;
 
+/** Sets needed to win this match. */
+export const setsToWinOf = (record: Pick<MatchRecord, 'setsToWin'>): 2 | 3 => record.setsToWin ?? SETS_TO_WIN;
+
+/** The set that is played to 15: the last one possible (the 3rd of a best of three, the 5th of a best of five). */
+export const decidingSet = (setsToWin: number = SETS_TO_WIN): number => 2 * setsToWin - 1;
+
+/** Points a set is played to. */
+export const setTarget = (number: number, setsToWin: number = SETS_TO_WIN): 15 | 25 => (number === decidingSet(setsToWin) ? 15 : 25);
+
 /**
- * A final set score that the rules allow: 25 points (15 in the fifth set) with
- * two points of margin, or beyond 25 (15) with exactly two points of margin.
+ * A final set score that the rules allow: 25 points (15 in the deciding set)
+ * with two points of margin, or beyond 25 (15) with exactly two points of margin.
  */
-export function setScoreIsFinal(score: SetScore, number: SetNumber): boolean {
-  const target = number === 5 ? 15 : 25;
+export function setScoreIsFinal(score: SetScore, number: SetNumber, setsToWin: number = SETS_TO_WIN): boolean {
+  const target = setTarget(number, setsToWin);
   const [won, lost] = [Math.max(score.team, score.opponent), Math.min(score.team, score.opponent)];
   return won === target ? won - lost >= 2 : won > target && won - lost === 2;
 }
 
-/** The side that won three sets with final scores; null while the match is not over. */
+/** The side that won the sets needed (three, or two in a best of three) with final scores; null while the match is not over. */
 export function matchWinner(record: MatchRecord): 'team' | 'opponent' | null {
-  const final = record.sets.flatMap((s) => (s.score && setScoreIsFinal(s.score, s.number) ? [s.score] : []));
-  if (final.filter((s) => s.team > s.opponent).length >= SETS_TO_WIN) return 'team';
-  if (final.filter((s) => s.opponent > s.team).length >= SETS_TO_WIN) return 'opponent';
+  const toWin = setsToWinOf(record);
+  const final = record.sets.flatMap((s) => (s.score && setScoreIsFinal(s.score, s.number, toWin) ? [s.score] : []));
+  if (final.filter((s) => s.team > s.opponent).length >= toWin) return 'team';
+  if (final.filter((s) => s.opponent > s.team).length >= toWin) return 'opponent';
   return null;
 }
 

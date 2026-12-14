@@ -13,6 +13,19 @@ Version numbers: the middle number changes when something new arrives, the last 
 
 Detailed notes in Italian and English for each version are in [docs/releases](docs/releases).
 
+## 0.30.0 — 2026-12-14
+
+#### Best-of-three matches
+
+- "Match details" (tap the match title) has a new "Match format" choice: best of 5 sets, as before, or best of 3 sets, handy for tournaments.
+- In a best of three the match ends when a team wins 2 sets, and the third set is played to 15 points. The sheet shows only the sets that are possible.
+- The choice is kept in the match files and backups. Share links carry the set results, but not the format.
+
+#### Reception "/" is no longer a point for the opponent
+
+- A reception "/" (the ball goes straight over, or forces a free ball) stays a negative touch, but it no longer counts among the point errors: only a reception "=" does.
+- This applies to all figures: scoresheet, won-lost, points lost by skill, set points and errors. Matches already saved are recalculated on their own.
+
 ## 0.29.0 — 2026-12-14
 
 #### The scoresheet at the end of each set (digital sheet)

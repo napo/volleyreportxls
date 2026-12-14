@@ -139,9 +139,13 @@ export function setPlayerName(record: MatchRecord, playerNumber: number, name: s
 export const playerName = (record: MatchRecord, playerNumber: number | null) =>
   playerNumber === null ? '' : (record.players.find((p) => p.number === playerNumber)?.name ?? '');
 
-export type MatchDetails = Pick<MatchRecord, 'teamName' | 'opponentName' | 'competition' | 'date'>;
+export type MatchDetails = Pick<MatchRecord, 'teamName' | 'opponentName' | 'competition' | 'date'> & { readonly setsToWin: 2 | 3 };
 
-export const setMatchDetails = (record: MatchRecord, details: MatchDetails): MatchRecord => ({ ...record, ...details });
+export function setMatchDetails(record: MatchRecord, { setsToWin, ...details }: MatchDetails): MatchRecord {
+  const { setsToWin: _, ...rest } = record;
+  // Best of five is the default and is not written.
+  return { ...rest, ...details, ...(setsToWin === 2 && { setsToWin }) };
+}
 
 /** A set is closed when it has its final score. */
 export const isClosed = (set: SetRecord) => set.score !== null;
@@ -182,10 +186,10 @@ export function reachableSets(record: MatchRecord): Set<SetNumber> {
 export type ScoreCheck = 'incomplete' | 'tied' | 'unusual' | 'ok';
 
 /** Tied or missing scores cannot close a set; unusual ones (not 25/15 with two points) only get a warning. */
-export function checkScore(team: number | null, opponent: number | null, set: SetNumber): ScoreCheck {
+export function checkScore(team: number | null, opponent: number | null, set: SetNumber, setsToWin: number = 3): ScoreCheck {
   if (team === null || opponent === null) return 'incomplete';
   if (team === opponent) return 'tied';
-  return setScoreIsFinal({ team, opponent }, set) ? 'ok' : 'unusual';
+  return setScoreIsFinal({ team, opponent }, set, setsToWin) ? 'ok' : 'unusual';
 }
 
 /** Writes who starts a set (keypad of the live sheet). */

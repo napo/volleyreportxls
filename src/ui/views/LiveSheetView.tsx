@@ -51,7 +51,7 @@ import {
   bumpOpponent,
   type OpponentKind,
 } from '../../matches/live';
-import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, matchWinner, toMatch, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
+import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, decidingSet, matchWinner, setTarget, setsToWinOf, toMatch, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
 import type { Archive } from '../../storage/archive';
 import { useArchive } from '../archive-context';
 import { type MovableSkill, codeOf, orderedColumns, parseShirtNumber, skillColumns } from '../components/counts-columns';
@@ -391,6 +391,7 @@ function Cell({ count, label, locked, last, first, alt, onTap, onRemove }: CellP
 
 function CloseSetDialog({
   set,
+  setsToWin,
   setters,
   nameOf,
   tracked,
@@ -398,6 +399,7 @@ function CloseSetDialog({
   onConfirm,
 }: {
   set: SetRecord;
+  setsToWin: number;
   /** The opponent is recorded with the keypad: the score is proposed from the touches. */
   tracked: boolean;
   /** Who can have set in this set (the six who started) and who the app thinks it was; null when the touches have no order (nothing to ask). */
@@ -413,7 +415,7 @@ function CloseSetDialog({
   const [opponent, setOpponent] = useState(proposed ? String(proposed.opponent) : '');
   const [setter, setSetter] = useState<number | null>(setters?.thought ?? null);
   const num = (text: string) => (text === '' ? null : Number(text));
-  const check = checkScore(num(team), num(opponent), set.number);
+  const check = checkScore(num(team), num(opponent), set.number, setsToWin);
   const ok = check === 'ok' || check === 'unusual';
   const digits = (text: string) => text.replace(/\D/g, '').slice(0, 2);
   return (
@@ -433,7 +435,7 @@ function CloseSetDialog({
         <div className="vr-live-score">
           <label>
             {m.editor.us}
-            <input inputMode="numeric" autoFocus value={team} placeholder={set.number === 5 ? '15' : '25'} onChange={(e) => setTeam(digits(e.target.value))} />
+            <input inputMode="numeric" autoFocus value={team} placeholder={String(setTarget(set.number, setsToWin))} onChange={(e) => setTeam(digits(e.target.value))} />
           </label>
           <span aria-hidden="true">–</span>
           <label>
@@ -443,7 +445,7 @@ function CloseSetDialog({
         </div>
         {(check === 'tied' || check === 'unusual') && (
           <p className="vr-live-warning" role="status">
-            {check === 'tied' ? t.tied : t.unusual(set.number === 5 ? 15 : 25)}
+            {check === 'tied' ? t.tied : t.unusual(setTarget(set.number, setsToWin))}
           </p>
         )}
         {setters && setters.six.length > 0 && (
@@ -533,8 +535,8 @@ function SetSummary({ record, set, next, onContinue }: { record: MatchRecord; se
 function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: MatchRecord; first: boolean; onCancel: () => void; onConfirm: (details: MatchDetails) => void }) {
   const { m } = useI18n();
   const t = m.live;
-  const [details, setDetails] = useState<MatchDetails>({ teamName: record.teamName, opponentName: record.opponentName, competition: record.competition, date: record.date });
-  const field = (key: keyof MatchDetails, label: string, type = 'text') => (
+  const [details, setDetails] = useState<MatchDetails>({ teamName: record.teamName, opponentName: record.opponentName, competition: record.competition, date: record.date, setsToWin: setsToWinOf(record) });
+  const field = (key: Exclude<keyof MatchDetails, 'setsToWin'>, label: string, type = 'text') => (
     <label className="vr-live-field">
       {label}
       <input type={type} value={details[key]} autoFocus={key === 'teamName'} onChange={(e) => setDetails((d) => ({ ...d, [key]: e.target.value }))} />
@@ -559,6 +561,13 @@ function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: Ma
           {field('opponentName', m.editor.opponent)}
           {field('competition', m.editor.competition)}
           {field('date', m.editor.date, 'date')}
+          <label className="vr-live-field">
+            {t.format}
+            <select value={details.setsToWin} onChange={(e) => setDetails((d) => ({ ...d, setsToWin: Number(e.target.value) === 2 ? 2 : 3 }))}>
+              <option value={3}>{t.formatFive}</option>
+              <option value={2}>{t.formatThree}</option>
+            </select>
+          </label>
         </div>
         <div className="vr-live-dialog-actions">
           {!first && (
@@ -843,7 +852,7 @@ export function LiveSheetView({ id }: { id: string }) {
           </span>
         </button>
         <div className="vr-live-sets" role="group" aria-label={t.sets}>
-          {record.sets.map((s) => {
+          {record.sets.filter((s) => s.number <= decidingSet(setsToWinOf(record))).map((s) => {
             const open = reachable.has(s.number) || reopened.has(s.number);
             return (
               <button
@@ -1085,6 +1094,7 @@ export function LiveSheetView({ id }: { id: string }) {
       {closing && (
         <CloseSetDialog
           set={set}
+          setsToWin={setsToWinOf(record)}
           setters={
             set.log?.length
               ? { six: startingSix(set).filter((n): n is number => n !== null), thought: startingSetter(record, set), chosen: set.setter !== undefined }

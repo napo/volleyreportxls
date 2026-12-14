@@ -14,7 +14,7 @@ export const BALANCE_LOST_SKILLS = ['B', 'R', 'A', 'M'] as const satisfies reado
 export interface PointsSummary {
   /** Points won by our skills (B# + A# + M# with the default tables). */
   readonly pointsWon: number;
-  /** Points lost in serve, reception, attack and block (B=, R= R/, A= A/, M= M/ with the default tables). */
+  /** Points lost in serve, reception, attack and block (B=, R=, A= A/, M= M/ with the default tables). */
   readonly pointsLost: number;
   /** "V-P" (vinti − persi) */
   readonly balance: number;
