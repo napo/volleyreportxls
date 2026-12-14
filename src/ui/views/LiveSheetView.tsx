@@ -8,11 +8,11 @@
  * set asks for its score; a closed set is read-only until it is reopened.
  * Every change is saved on the device at once.
  */
-import { type CSSProperties, type KeyboardEvent, Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Evaluation, ScoutCodeString, Skill } from '../../domain/codes';
 import { DATAVOLLEY_TABLES } from '../../domain/tables';
 import type { SetNumber } from '../../domain/model';
-import { useI18n } from '../../i18n';
+import { messagesFor, useI18n } from '../../i18n';
 import {
   type MatchDetails,
   type Touch,
@@ -51,7 +51,7 @@ import {
   bumpOpponent,
   type OpponentKind,
 } from '../../matches/live';
-import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, matchWinner, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
+import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, matchWinner, toMatch, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
 import type { Archive } from '../../storage/archive';
 import { useArchive } from '../archive-context';
 import { type MovableSkill, codeOf, orderedColumns, parseShirtNumber, skillColumns } from '../components/counts-columns';
@@ -61,6 +61,13 @@ import { openScoutModeNote } from '../guide';
 import { LineupDialog, LiveKeypad, SubstitutionDialog } from './LiveKeypad';
 import { liveScore, setFacts, setForm, setTally, setsUpTo, teamShares } from '../../matches/live-situation';
 import { startingSetter, startingSix } from '../../matches/dvw';
+import { type SavedFile, saveFile } from '../../platform/save-file';
+import { SavedFileLink } from '../components/SavedFileLink';
+import { loadLogoPng, loadPdfFonts } from '../pdf-assets';
+import { reportOf } from '../match-report';
+import { buildSetTabellino } from '../../report/tabellino';
+import { Scoreboard } from '../components/Scoreboard';
+import { TabellinoSetTable, TabellinoTable } from '../components/TabellinoTable';
 import { ColumnsChoice } from '../components/ColumnsChoice';
 import { OrderChoice } from '../components/OrderChoice';
 import { lastUntracked, rememberUntracked } from '../untracked-setting';
@@ -465,6 +472,64 @@ function CloseSetDialog({
 }
 
 /** Teams, competition and date, as in the header of the paper form. */
+/** Right after a set is closed: its scoresheet, then on to the next set (or the whole match when it is over). */
+function SetSummary({ record, set, next, onContinue }: { record: MatchRecord; set: SetNumber; next: SetNumber | null; onContinue: () => void }) {
+  const { m } = useI18n();
+  const t = m.live;
+  const tabellino = useMemo(() => {
+    const report = reportOf(toMatch(record), record.id);
+    return buildSetTabellino(report.match, report.tabellino, set);
+  }, [record, set]);
+  const { lang } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState<SavedFile | null>(null);
+  async function exportPdf() {
+    setBusy(true);
+    setFailed(false);
+    setSaved(null);
+    try {
+      // The PDF library is loaded only when needed.
+      const { renderTabellinoPdf, tabellinoFileName } = await import('../../pdf/tabellino-pdf');
+      setSaved(
+        await saveFile(tabellinoFileName(tabellino), async () => {
+          const [fonts, logoPng] = await Promise.all([loadPdfFonts(), loadLogoPng()]);
+          return renderTabellinoPdf(tabellino, { fonts, logoPng, texts: messagesFor(lang).scoresheet });
+        }),
+      );
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="vr-live-overlay">
+      <div className="vr-live-dialog vr-live-summary" role="dialog" aria-modal="true" aria-labelledby="vr-live-summary-title">
+        <h2 id="vr-live-summary-title">{t.summaryTitle(set)}</h2>
+        <Scoreboard tabellino={tabellino} />
+        <TabellinoTable tabellino={tabellino} />
+        <TabellinoSetTable tabellino={tabellino} />
+        {failed && <p className="vr-message warning">{m.common.pdfError}</p>}
+        <SavedFileLink file={saved} />
+        <div className="vr-live-dialog-actions">
+          <button type="button" className="vr-btn vr-btn-secondary" onClick={exportPdf} disabled={busy}>
+            {busy ? m.common.preparing : m.common.downloadPdf}
+          </button>
+          {next === null && (
+            <a className="vr-btn vr-btn-secondary" href={href('tabellino', record.id)}>
+              {t.openTabellino}
+            </a>
+          )}
+          <button type="button" className="vr-btn vr-live-primary" autoFocus onClick={onContinue}>
+            {next === null ? t.summaryDone : t.summaryNext(next)}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: MatchRecord; first: boolean; onCancel: () => void; onConfirm: (details: MatchDetails) => void }) {
   const { m } = useI18n();
   const t = m.live;
@@ -525,6 +590,7 @@ export function LiveSheetView({ id }: { id: string }) {
   const [last, setLast] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [summary, setSummary] = useState<{ set: SetNumber; next: SetNumber | null } | null>(null);
   // 'first': a new match, the details are asked before scouting.
   const [editing, setEditing] = useState<'first' | 'edit' | null>(null);
   const [choosingColumns, setChoosingColumns] = useState(false);
@@ -699,7 +765,8 @@ export function LiveSheetView({ id }: { id: string }) {
     setClosing(false);
     setCorrecting(false);
     setLast(null);
-    if (closed.next !== null) setView(closed.next);
+    // The scoresheet of the set just played first; the next set opens when the user goes on.
+    setSummary({ set: view, next: closed.next });
   };
 
   // The columns shown: every one but the "!" and "/" left out of this match; each skill starts a band.
@@ -1001,6 +1068,17 @@ export function LiveSheetView({ id }: { id: string }) {
               setSettingUp(false);
               openScoutModeNote();
             }
+          }}
+        />
+      )}
+      {summary && (
+        <SetSummary
+          record={record}
+          set={summary.set}
+          next={summary.next}
+          onContinue={() => {
+            if (summary.next !== null) setView(summary.next);
+            setSummary(null);
           }}
         />
       )}

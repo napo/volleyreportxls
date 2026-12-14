@@ -13,6 +13,13 @@ Version numbers: the middle number changes when something new arrives, the last 
 
 Detailed notes in Italian and English for each version are in [docs/releases](docs/releases).
 
+## 0.29.0 — 2026-12-14
+
+#### The scoresheet at the end of each set (digital sheet)
+
+- When you close a set on the digital sheet, the scoresheet of that set appears right away: result, players with their skills, set statistics and phases of play.
+- From there you can download the set's PDF, then tap "Go to set" to carry on with the next one. At the end of the match you get "End of match" and a link to the full scoresheet.
+
 ## 0.28.0 — 2026-12-10
 
 #### Light or dark theme

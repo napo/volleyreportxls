@@ -5623,3 +5623,9 @@ output.vr-sub-name {
   border-color: var(--vr-accent-hover);
   background: var(--vr-accent-hover);
 }
+
+/* Scoresheet of the set just closed, shown over the live sheet. */
+.vr-live-dialog.vr-live-summary {
+  width: min(70rem, 100%);
+  overflow-x: auto;
+}
