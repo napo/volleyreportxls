@@ -4,7 +4,7 @@
 import { calculateMatchStats } from '../domain/stats/aggregate';
 import { tallyCounts } from '../domain/tally';
 import { matchFromWorkbook } from '../oracle/workbook';
-import { findAnomalies } from './checks';
+import { findAnomalies, repeatedNumbers } from './checks';
 import { type MatchRecord, emptySet, newMatchRecord, shirtNumbers, matchWinner, setScoreIsFinal, teamKey, toMatch, withNumbersFromPreviousSet } from './record';
 
 /** The reference match as the user would enter it in the counts table. */
@@ -63,6 +63,18 @@ test('anomalies: missing team, score, shirt number; points above the score', () 
   expect(findAnomalies(record).map((a) => a.kind)).toEqual(['missing-team', 'missing-score', 'missing-number', 'tied-score']);
   const scored: MatchRecord = { ...record, teamName: 'X', sets: [{ ...record.sets[0]!, score: { team: 25, opponent: 20 } }, ...record.sets.slice(1)] };
   expect(findAnomalies(scored)).toContainEqual({ kind: 'points-above-score', set: 1, won: 33, score: 25 });
+});
+
+test('rows without a number are one anomaly for each set; a number on two rows is reported', () => {
+  const base = newMatchRecord();
+  const set3 = emptySet(3);
+  const rows = set3.rows.map((r, i) => (i < 3 ? { ...r, counts: { 'A+': 1 } } : i < 5 ? { ...r, playerNumber: 9, counts: { 'A+': 1 } } : r));
+  const record: MatchRecord = { ...base, teamName: 'X', sets: base.sets.map((s) => (s.number === 3 ? { ...set3, rows, score: { team: 25, opponent: 20 } } : s)) };
+  expect(findAnomalies(record)).toEqual([
+    { kind: 'missing-number', set: 3, rows: [1, 2, 3] },
+    { kind: 'repeated-number', set: 3, number: 9 },
+  ]);
+  expect(repeatedNumbers([1, null, null, 2])).toEqual([]);
 });
 
 test('team key ignores case, accents and spaces', () => {

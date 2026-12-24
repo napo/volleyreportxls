@@ -4,6 +4,7 @@
 /** The matches saved on this device: open, edit, export, delete; import from a .vrp file. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type MatchRecord, newMatchRecord } from '../../matches/record';
+import { isBeingScouted } from '../../matches/live';
 import { VrpError } from '../../matches/vrp';
 import { formatDate } from '../../report/format';
 import { useArchive } from '../archive-context';
@@ -176,7 +177,10 @@ export function MatchList() {
                 <input type="checkbox" aria-label={`${t.selectOne}: ${cells.match}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                 <a href={href('partita', r.id)}>
                   <strong>{cells.match}</strong>
-                  <span>{[cells.competition, cells.date, matchResult(r)].filter(Boolean).join(' · ')}</span>
+                  <span>
+                    {[cells.competition, cells.date, matchResult(r)].filter(Boolean).join(' · ')}
+                    {isBeingScouted(r) && <span className="vr-match-open"> · {t.notOver}</span>}
+                  </span>
                   <span>
                     {[cells.createdAt && `${t.columns.createdAt} ${cells.createdAt}`, cells.updatedAt && `${t.columns.updatedAt} ${cells.updatedAt}`]
                       .filter(Boolean)
@@ -184,6 +188,11 @@ export function MatchList() {
                   </span>
                 </a>
                 <span className="vr-actions start">
+                  {isBeingScouted(r) && (
+                    <a className="vr-btn vr-btn-primary vr-btn-small" href={href('rileva', r.id)}>
+                      {t.resume}
+                    </a>
+                  )}
                   <a className="vr-btn vr-btn-secondary vr-btn-small" href={href('tabellino', r.id)}>
                     {m.nav.tabellino}
                   </a>

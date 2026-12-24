@@ -26,12 +26,14 @@ export type ReportBlock =
       readonly title: string;
       readonly note?: string;
       readonly rows: number;
+      /** The grid that follows belongs to this table: its first row of charts stays on the same page. */
+      readonly withNext?: boolean;
       /** Draws rows [start, end) under the headings from `top`; returns the y below. */
       readonly draw: (w: Writer, top: number, start: number, end: number) => number;
     }
   | { readonly kind: 'chart'; readonly title: string; readonly note?: string; readonly image: ChartImage }
   /** Small charts side by side, each with its title (one or more images one below the other). */
-  | { readonly kind: 'grid'; readonly items: readonly { readonly title: string; readonly images: readonly ChartImage[] }[] };
+  | { readonly kind: 'grid'; /** Written again where the grid goes on to a new page. */ readonly title?: string; readonly items: readonly { readonly title: string; readonly images: readonly ChartImage[] }[] };
 
 export interface ReportPdfOptions {
   readonly fonts: PdfFontFiles;
@@ -151,7 +153,8 @@ export async function renderReportPdf(blocks: readonly ReportBlock[], options: R
         const perPage = Math.floor((TOP - BOTTOM - 12 * MM) / ROW) - 2;
         for (let start = 0; start < block.rows; start += perPage) {
           const end = Math.min(block.rows, start + perPage);
-          room(6 * MM + (start === 0 ? noteHeight(block.note) : 0) + 2 * MM + tableHeight(end - start));
+          const next = block.withNext && end === block.rows ? firstPart(blocks[index + 1]) + 2 * MM : 0;
+          room(6 * MM + (start === 0 ? noteHeight(block.note) : 0) + 2 * MM + tableHeight(end - start) + next);
           title(block.title, 10);
           if (start === 0 && block.note) note(block.note);
           y = block.draw(w, y - 2 * MM, start, end);
@@ -177,7 +180,9 @@ export async function renderReportPdf(blocks: readonly ReportBlock[], options: R
         for (let start = 0; start < block.items.length; start += GRID_COLUMNS) {
           const row = block.items.slice(start, start + GRID_COLUMNS);
           const height = Math.max(...row.map((item) => item.images.reduce((h, image) => h + imageHeight(image, cell), 0)));
+          const page = w;
           room(7 * MM + height);
+          if (block.title && w !== page) title(block.title, 10);
           y -= 6 * MM;
           const top = y - 1 * MM;
           for (const [i, item] of row.entries()) {

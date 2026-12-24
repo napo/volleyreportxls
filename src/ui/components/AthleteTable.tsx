@@ -6,6 +6,7 @@
  * in words, each coloured against the team. A click on a heading sorts; a
  * click on a name opens the card of the athlete under the table.
  */
+import { ScrollFrame } from './ScrollFrame';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { AthleteCardData } from '../../athletes/card';
 import { type Profile, type ProfileAxis, touchesOf } from '../../athletes/profile';
@@ -95,7 +96,7 @@ export function AthleteTable({ rows, cards, team, open, unit = 'matches' }: Prop
           ))}
         </dl>
       )}
-      <div className="vr-scroll">
+      <ScrollFrame>
         <table className="vr-table vr-athlete-table">
           <thead>
             <tr>
@@ -168,7 +169,7 @@ export function AthleteTable({ rows, cards, team, open, unit = 'matches' }: Prop
             </tr>
           </tbody>
         </table>
-      </div>
+      </ScrollFrame>
       {opened && (
         <div ref={cardRef} className="vr-opened-card">
           <AthleteCard

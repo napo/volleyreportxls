@@ -13,6 +13,33 @@ Version numbers: the middle number changes when something new arrives, the last 
 
 Detailed notes in Italian and English for each version are in [docs/releases](docs/releases).
 
+## 0.31.0 — 2026-12-24
+
+#### Pausing and resuming a match
+
+- In the list, a match scouted on the screen and not finished is marked "not over" and has a "Resume" button: it opens the scouting again where you left it.
+- A new match enters the list only when you tap "Start scouting": if you open it by mistake and go back, nothing is left behind.
+- From the second match on, the sheet (columns, order, rows) starts as last time. "Change the sheet" lets you edit it.
+- The "Scout on a tablet" button is now called "Scout on the screen", because it also works on computers and phones.
+
+#### Photos of the sheets
+
+- If you leave the page with sheets loaded, the app asks first: before, the work was lost.
+- Before the match is created, a warning points out a score typed for one team only and the same shirt number on more than one row. Files that are not images are named.
+- The match page opens on the first set with data, and missing shirt numbers are in a single warning for each set.
+
+#### Easier to read
+
+- Dark theme: the grid, the keypad and the table row under the pointer are clearly readable.
+- Tables wider than the screen: a line and a shadow say that there are more columns. In the scoresheet the name stays in view while you scroll.
+- Keypad on a laptop: the rows of the grid below stay readable and the grid scrolls.
+- Analysis PDF: the name, table and first charts of each athlete are on the same page. If the charts go on to the next page, the name is repeated.
+
+#### Also
+
+- "Match details" on the match page has the format choice, best of 5 or best of 3 sets, also for matches from photos or entered by hand.
+- The guide has a single "do not show again" box. The FAQ are up to date on offline use and languages.
+
 ## 0.30.0 — 2026-12-14
 
 #### Best-of-three matches

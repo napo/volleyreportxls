@@ -51,12 +51,12 @@ import {
   bumpOpponent,
   type OpponentKind,
 } from '../../matches/live';
-import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, decidingSet, matchWinner, setTarget, setsToWinOf, toMatch, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
+import { type MatchRecord, type PlayerRecord, type RowKind, type SetRecord, MAX_PLAYER_ROWS, MIN_PLAYER_ROWS, newMatchRecord, decidingSet, matchWinner, setTarget, setsToWinOf, toMatch, OPTIONAL_CODES, sameContent, setIsPlayed } from '../../matches/record';
 import type { Archive } from '../../storage/archive';
 import { useArchive } from '../archive-context';
 import { type MovableSkill, codeOf, orderedColumns, parseShirtNumber, skillColumns } from '../components/counts-columns';
 import { evaluationTint } from '../../report/evaluation-colors';
-import { href } from '../routes';
+import { NEW_MATCH_ID, href, navigate } from '../routes';
 import { openScoutModeNote } from '../guide';
 import { LineupDialog, LiveKeypad, SubstitutionDialog } from './LiveKeypad';
 import { liveScore, setFacts, setForm, setTally, setsUpTo, teamShares } from '../../matches/live-situation';
@@ -73,6 +73,7 @@ import { OrderChoice } from '../components/OrderChoice';
 import { lastUntracked, rememberUntracked } from '../untracked-setting';
 import { lastOrder, rememberOrder } from '../skill-order-setting';
 import { lastRows, rememberRows } from '../rows-setting';
+import { lastSheet, rememberSheet } from '../sheet-setting';
 
 /** What "Undo" takes back: a touch, or a substitution of the keypad. */
 type Step = (Touch & { readonly before?: Followed }) | { readonly set: SetNumber; readonly sub: true } | { readonly set: SetNumber; readonly opponent: OpponentKind; readonly delta: number };
@@ -161,7 +162,7 @@ function ColumnsDialog({
   const [hidden, setHidden] = useState<ReadonlySet<ScoutCodeString>>(new Set(record.untracked ?? []));
   const [order, setOrder] = useState<MovableSkill[]>([...initialOrder]);
   const [rows, setRows] = useState(initialRows);
-  const [opponent, setOpponent] = useState(record.trackOpponent === true);
+  const [opponent, setOpponent] = useState(starting ? lastSheet()?.opponent === true : record.trackOpponent === true);
   // Three steps, so that each fits the screen: the columns, the order, the rows.
   const STEPS = 3;
   const [step, setStep] = useState(1);
@@ -532,10 +533,29 @@ function SetSummary({ record, set, next, onContinue }: { record: MatchRecord; se
   );
 }
 
-function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: MatchRecord; first: boolean; onCancel: () => void; onConfirm: (details: MatchDetails) => void }) {
+function MatchDetailsDialog({
+  record,
+  first,
+  draft,
+  sameSheet,
+  onCancel,
+  onConfirm,
+}: {
+  record: MatchRecord;
+  /** Before scouting starts. */
+  first: boolean;
+  /** Not saved yet: cancelling leaves nothing behind. */
+  draft: boolean;
+  /** The match can start with the sheet of the last one, without its steps. */
+  sameSheet: boolean;
+  onCancel: () => void;
+  onConfirm: (details: MatchDetails, chooseSheet: boolean) => void;
+}) {
   const { m } = useI18n();
   const t = m.live;
   const [details, setDetails] = useState<MatchDetails>({ teamName: record.teamName, opponentName: record.opponentName, competition: record.competition, date: record.date, setsToWin: setsToWinOf(record) });
+  const confirm = (chooseSheet: boolean) =>
+    onConfirm({ ...details, teamName: details.teamName.trim(), opponentName: details.opponentName.trim(), competition: details.competition.trim() }, chooseSheet);
   const field = (key: Exclude<keyof MatchDetails, 'setsToWin'>, label: string, type = 'text') => (
     <label className="vr-live-field">
       {label}
@@ -551,7 +571,7 @@ function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: Ma
         aria-labelledby="vr-live-details-title"
         onSubmit={(e) => {
           e.preventDefault();
-          onConfirm({ ...details, teamName: details.teamName.trim(), opponentName: details.opponentName.trim(), competition: details.competition.trim() });
+          confirm(!sameSheet);
         }}
       >
         <h2 id="vr-live-details-title">{t.details}</h2>
@@ -569,10 +589,16 @@ function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: Ma
             </select>
           </label>
         </div>
+        {first && sameSheet && <p className="vr-note">{t.sameSheet}</p>}
         <div className="vr-live-dialog-actions">
-          {!first && (
+          {(!first || draft) && (
             <button type="button" className="vr-btn vr-btn-secondary" onClick={onCancel}>
-              {t.back}
+              {first ? m.formColumns.cancel : t.back}
+            </button>
+          )}
+          {first && sameSheet && (
+            <button type="button" className="vr-btn vr-btn-secondary" onClick={() => confirm(true)}>
+              {t.changeSheet}
             </button>
           )}
           <button type="submit" className="vr-btn vr-live-primary">
@@ -584,11 +610,18 @@ function MatchDetailsDialog({ record, first, onCancel, onConfirm }: { record: Ma
   );
 }
 
+/** A new match with the rows and the opponent's key of the last sheet (columns and order are already those). */
+function withLastSheet(record: MatchRecord, set: SetNumber): MatchRecord {
+  return setPlayerRows(lastSheet()?.opponent ? { ...record, trackOpponent: true } : record, set, lastRows());
+}
+
 export function LiveSheetView({ id }: { id: string }) {
   const { m } = useI18n();
   const t = m.live;
   const { archive, revision } = useArchive();
   const [record, setRecord] = useState<MatchRecord | null>(null);
+  // The match in the archive; null for a new one until its details are confirmed.
+  const savedId = useRef<string | null>(id === NEW_MATCH_ID ? null : id);
   const [missing, setMissing] = useState(false);
   const [view, setView] = useState<SetNumber>(1);
   // Closed sets reopened in this session.
@@ -621,6 +654,15 @@ export function LiveSheetView({ id }: { id: string }) {
 
   useEffect(() => {
     if (!archive) return;
+    if (id === NEW_MATCH_ID) {
+      // Kept here only: it is saved when its details are confirmed, so that going back leaves no empty match in the list.
+      const untracked = lastUntracked();
+      const fresh: MatchRecord = { ...newMatchRecord(), ...(untracked.length && { untracked }) };
+      adopt(fresh);
+      setRecord(fresh);
+      setEditing('first');
+      return;
+    }
     archive.getMatch(id).then((found) => {
       if (!found) return setMissing(true);
       adopt(found);
@@ -635,8 +677,8 @@ export function LiveSheetView({ id }: { id: string }) {
   // A synchronisation changed the archive: take the match as it is now, unless a
   // change of this sheet is still to be saved (it goes out at the next round).
   useEffect(() => {
-    if (!archive || revision === 0) return;
-    archive.getMatch(id).then((found) => {
+    if (!archive || revision === 0 || savedId.current === null) return;
+    archive.getMatch(savedId.current).then((found) => {
       if (pending()) return;
       if (!found) return setMissing(true);
       setRecord((current) => {
@@ -787,7 +829,7 @@ export function LiveSheetView({ id }: { id: string }) {
   const rows = (kind: RowKind) => set.rows.filter((r) => r.kind === kind);
   const players = rows('player');
   const liberos = rows('libero');
-  const gridRows = `auto auto repeat(${players.length}, minmax(0, 1fr)) auto repeat(${liberos.length}, minmax(0, 1fr))`;
+  const gridRows = `auto auto repeat(${players.length}, minmax(var(--vr-live-row-min, 0px), 1fr)) auto repeat(${liberos.length}, minmax(var(--vr-live-row-min, 0px), 1fr))`;
 
   const renderRow = (row: SetRecord['rows'][number], index: number) => {
     const libero = row.kind === 'libero';
@@ -999,14 +1041,26 @@ export function LiveSheetView({ id }: { id: string }) {
         <MatchDetailsDialog
           record={record}
           first={editing === 'first'}
-          onCancel={() => setEditing(null)}
-          onConfirm={(details) => {
-            setRecord(setMatchDetails(record, details));
-            if (editing === 'first') {
-              setSettingUp(true);
-              setChoosingColumns(true);
+          draft={savedId.current === null}
+          sameSheet={editing === 'first' && lastSheet() !== null}
+          onCancel={() => (savedId.current === null ? navigate('partite') : setEditing(null))}
+          onConfirm={(details, chooseSheet) => {
+            const named = setMatchDetails(record, details);
+            if (savedId.current === null) {
+              // From now on the match is in the archive, at its own address (no page change: the sheet stays open).
+              savedId.current = record.id;
+              window.history.replaceState(null, '', href('rileva', record.id));
             }
             setEditing(null);
+            if (editing !== 'first') return setRecord(named);
+            if (chooseSheet) {
+              setRecord(named);
+              setSettingUp(true);
+              setChoosingColumns(true);
+            } else {
+              setRecord(withLastSheet(named, view));
+              openScoutModeNote();
+            }
           }}
         />
       )}
@@ -1061,6 +1115,8 @@ export function LiveSheetView({ id }: { id: string }) {
           onCancel={() => {
             setChoosingColumns(false);
             if (settingUp) {
+              setRecord(withLastSheet(record, view));
+              rememberSheet({ opponent: lastSheet()?.opponent === true });
               setSettingUp(false);
               openScoutModeNote();
             }
@@ -1069,6 +1125,7 @@ export function LiveSheetView({ id }: { id: string }) {
             setOrder(nextOrder);
             rememberOrder(nextOrder);
             rememberRows(rows);
+            rememberSheet({ opponent: trackOpponent });
             const { untracked: _, trackOpponent: __, ...rest } = record;
             setRecord(setPlayerRows({ ...rest, ...(codes.length && { untracked: codes }), ...(trackOpponent && { trackOpponent }) }, view, rows));
             rememberUntracked(codes);

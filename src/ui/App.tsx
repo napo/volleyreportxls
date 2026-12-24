@@ -14,7 +14,7 @@ import { ScoutModeDialog } from './components/ScoutModeDialog';
 import { UpdateNotice } from './components/UpdateNotice';
 import { WebUpdateNotice } from './components/WebUpdateNotice';
 import { useMatchReport } from './match-report';
-import { type Route, SAMPLE_ID, TABS, type Tab, href, isSectionPage, parseRoute, tabOf } from './routes';
+import { type Route, SAMPLE_ID, TABS, type Tab, href, isSectionPage, parseRoute, tabOf, NEW_MATCH_ID, mayLeave } from './routes';
 import { HomeView } from './views/HomeView';
 import { LANGUAGES, setLang, useI18n } from '../i18n';
 import { LanguageFlag } from './components/LanguageFlag';
@@ -241,13 +241,22 @@ export function App() {
   const [lastMatch, setLastMatch] = useState<string | null>(() => readLastMatch());
 
   useEffect(() => {
-    const onHash = () => setRoute(parseRoute(window.location.hash));
+    let current = window.location.hash;
+    const onHash = () => {
+      // The hash has already changed (a link, the back button): put it back if the user stays.
+      if (window.location.hash !== current && !mayLeave()) {
+        window.history.pushState(null, '', current || '#');
+        return;
+      }
+      current = window.location.hash;
+      setRoute(parseRoute(current));
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   useEffect(() => {
-    if (route.param && ['partita', 'rileva', 'tabellino', 'grafici'].includes(route.name)) {
+    if (route.param && route.param !== NEW_MATCH_ID && ['partita', 'rileva', 'tabellino', 'grafici'].includes(route.name)) {
       setLastMatch(route.param);
       writeLastMatch(route.param);
     }

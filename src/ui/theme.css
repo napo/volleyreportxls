@@ -30,6 +30,11 @@
   /* Roles */
   --vr-bg: #f4f4f4;
   --vr-surface: #ffffff;
+  /* Grounds slightly off the surface: the row under the pointer, every other row of the live sheet, its hatched cells. */
+  --vr-row-hover: #fafbfc;
+  --vr-row-alt: #eef1f4;
+  --vr-row-head: #f7f9fb;
+  --vr-row-hatch: #e1e6eb;
   --vr-border: rgba(6, 40, 69, 0.1);
   --vr-border-hover: rgba(6, 40, 69, 0.22);
   --vr-text: #505050;
@@ -389,6 +394,12 @@ a {
 
 .vr-guide-dots button.active {
   background: var(--vr-navy);
+}
+
+/* Pages that are not one of the numbered steps. */
+.vr-guide-dots button.optional:not(.active) {
+  border: 2px solid var(--vr-border-hover);
+  background: transparent;
 }
 
 @media (max-width: 760px) {
@@ -804,6 +815,40 @@ a {
   overflow-x: auto;
 }
 
+/* A table wider than the screen: a shadow on the side with more columns, and a line that says so. */
+.vr-scroll-frame {
+  position: relative;
+}
+
+.vr-scroll-frame.more::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 2;
+  width: 1.75rem;
+  background: linear-gradient(to right, transparent, rgba(6, 40, 69, 0.28));
+  pointer-events: none;
+}
+
+.vr-scroll-hint {
+  margin: 0 0 0.4rem;
+  color: var(--vr-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Who the row is about stays in view while the scoresheet scrolls sideways. */
+.vr-table .vr-stick {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--vr-surface);
+}
+
+.vr-table thead .vr-stick {
+  background: var(--vr-blue-soft);
+}
+
 .vr-table {
   width: 100%;
   border-collapse: collapse;
@@ -848,7 +893,7 @@ a {
 }
 
 .vr-table tbody tr:hover td {
-  background: #fafbfc;
+  background: var(--vr-row-hover);
 }
 
 .vr-table tr.total td {
@@ -2817,6 +2862,11 @@ button.vr-score-teams.selected {
   min-height: 100%;
 }
 
+/* Under the keypad on a low screen: the rows keep a readable height and the sheet scrolls. */
+.vr-live.keypad {
+  --vr-live-row-min: 1.8rem;
+}
+
 .vr-live-head {
   display: flex;
   align-items: center;
@@ -2869,7 +2919,7 @@ button.vr-score-teams.selected {
   display: flex;
   min-width: 0;
   border-bottom: 1px solid var(--vr-live-line);
-  background: #f7f9fb;
+  background: var(--vr-row-head);
 }
 
 .vr-live-player.libero {
@@ -2942,7 +2992,7 @@ button.vr-score-teams.selected {
 
 .vr-live-cell.alt,
 .vr-live-player.alt {
-  background: #eef1f4;
+  background: var(--vr-row-alt);
 }
 
 .vr-live-cell.counted {
@@ -2981,7 +3031,7 @@ button.vr-score-teams.selected {
 .vr-live-unused {
   border-right: 1px solid var(--vr-live-line);
   border-bottom: 1px solid var(--vr-live-line);
-  background: repeating-linear-gradient(135deg, #eef1f4 0 6px, #e1e6eb 6px 7px);
+  background: repeating-linear-gradient(135deg, var(--vr-row-alt) 0 6px, var(--vr-row-hatch) 6px 7px);
 }
 
 .vr-live-foot {
@@ -3990,7 +4040,7 @@ button.vr-score-teams.selected {
 }
 
 .vr-keypad-key.libero {
-  background: #fff5ec;
+  background: var(--vr-orange-soft);
 }
 
 .vr-keypad-skill {
@@ -5181,12 +5231,6 @@ output.vr-sub-name {
 }
 
 /* "Don't show at start" in the title of the guide, at the right end beside the close button. */
-.vr-guide-head .vr-guide-head-check {
-  margin-left: auto;
-  align-self: center;
-  font-size: 0.85rem;
-}
-
 /* The note on scouting with the grid or the keypad. */
 .vr-scout-mode {
   width: min(900px, calc(100vw - 2rem));
@@ -5628,4 +5672,89 @@ output.vr-sub-name {
 .vr-live-dialog.vr-live-summary {
   width: min(70rem, 100%);
   overflow-x: auto;
+}
+
+/* A match scouted on the screen and not over yet, in the list. */
+.vr-matches .vr-match-open {
+  color: var(--vr-orange-text);
+  font-weight: 700;
+}
+
+/* Dark theme: the live sheet and its keypad. */
+:root[data-theme='dark'] {
+  --vr-row-hover: #26313a;
+  --vr-row-alt: #232d35;
+  --vr-row-head: #1f2931;
+  --vr-row-hatch: #35414b;
+}
+
+:root[data-theme='dark'] .vr-live {
+  --vr-live-line: #3a4650;
+}
+
+:root[data-theme='dark'] .vr-live-cell:not(.counted) {
+  color: #84919c;
+}
+
+:root[data-theme='dark'] .vr-live-number::placeholder,
+:root[data-theme='dark'] .vr-live-name::placeholder {
+  color: #84919c;
+}
+
+:root[data-theme='dark'] .vr-live-set:disabled {
+  color: var(--vr-muted);
+}
+
+/* The colours of the evaluations are light in both themes: dark symbols on them. */
+:root[data-theme='dark'] .vr-live-eval:not(.number) {
+  border-right-color: rgba(6, 40, 69, 0.25);
+  color: #062845;
+}
+
+:root[data-theme='dark'] .vr-keypad-eval:not(.tinted):not(.opp-point):not(.opp-error) {
+  color: var(--vr-heading);
+}
+
+:root[data-theme='dark'] .vr-keypad-key.opponent:not(.chosen) {
+  background: var(--vr-orange-soft);
+  color: var(--vr-orange-text);
+}
+
+:root[data-theme='dark'] .vr-sub-number.marked {
+  background: var(--vr-row-hatch);
+  color: var(--vr-text);
+}
+
+:root[data-theme='dark'] .vr-stats-tally .points,
+:root[data-theme='dark'] .vr-form-chip.good {
+  color: var(--vr-good-ink);
+}
+
+:root[data-theme='dark'] .vr-stats-tally .errors,
+:root[data-theme='dark'] .vr-form-chip.bad {
+  color: var(--vr-bad-ink);
+}
+
+:root[data-theme='dark'] .vr-keypad {
+  --vr-text-secondary: var(--vr-muted);
+}
+
+:root[data-theme='dark'] .vr-scroll-frame.more::after {
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.65));
+}
+
+/* Three buttons may not fit on one line: they wrap instead of leaving the window. */
+.vr-live-dialog-actions {
+  flex-wrap: wrap;
+}
+
+.vr-live-dialog select,
+main .vr-field select {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--vr-border-hover);
+  border-radius: 8px;
+  background: var(--vr-surface);
+  color: var(--vr-text);
+  font: inherit;
 }

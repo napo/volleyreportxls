@@ -235,7 +235,7 @@ export function LiveKeypad({ set, lineup, untracked, order, locked, last, canUnd
           <button
             key={e}
             type="button"
-            className={`vr-keypad-eval${against && e === '#' ? ' opp-point' : ''}${against && e === '=' ? ' opp-error' : ''}`}
+            className={`vr-keypad-eval${skill ? ' tinted' : ''}${against && e === '#' ? ' opp-point' : ''}${against && e === '=' ? ' opp-error' : ''}`}
             style={skill ? { background: tint(skill, e) } : undefined}
             disabled={against ? e !== '#' && e !== '=' : locked || !skill || !active}
             title={skill ? m.codes[skill][e] : undefined}

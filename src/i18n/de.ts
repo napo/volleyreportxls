@@ -16,6 +16,7 @@ export const de: Messages = {
   nav: { partite: 'Spiele', tabellino: 'Spielbericht', grafici: 'Grafiken', storico: 'Verlauf', informazioni: 'Info', faq: 'FAQ', label: 'Hauptnavigation' },
 
   common: {
+    scrollTable: 'Seitlich scrollen, um die weiteren Spalten zu sehen →',
     loading: 'Wird geladen…',
     loadingCharts: 'Grafiken werden geladen…',
     preparing: 'Wird vorbereitet…',
@@ -174,6 +175,8 @@ export const de: Messages = {
       updatedAt: 'Zuletzt geändert',
     },
     sortBy: 'Sortieren nach',
+    resume: 'Fortsetzen',
+    notOver: 'nicht beendet',
     edit: 'Bearbeiten',
     export: 'Exportieren',
     vrpHint: 'Natives VolleyReport-Format',
@@ -223,7 +226,7 @@ export const de: Messages = {
     venue: 'Spielort',
     setsTitle: 'Sätze',
     setsText:
-      'Schreibe in jedes Feld die Gesamtzahl der Ballkontakte, wie auf dem Scouting-Bogen. Wenn du einen leeren Satz öffnest, werden die Trikotnummern des vorigen Satzes übernommen. Wenn ein Team den dritten Satz gewinnt, öffnet sich der Spielbericht.',
+      'Schreibe in jedes Feld die Gesamtzahl der Ballkontakte, wie auf dem Scouting-Bogen. Wenn du einen leeren Satz öffnest, werden die Trikotnummern des vorigen Satzes übernommen. Wenn ein Team das Spiel gewinnt, öffnet sich der Spielbericht.',
     set: 'Satz',
     finalScore: 'Endstand',
     us: 'Wir',
@@ -323,7 +326,11 @@ export const de: Messages = {
       case 'tied-score':
         return `Satz ${a.set}: Der Spielstand ist unentschieden.`;
       case 'missing-number':
-        return `Satz ${a.set}, Zeile ${a.row}: Es gibt Ballkontakte, aber keine Trikotnummer.`;
+        return a.rows.length === 1
+          ? `Satz ${a.set}, Zeile ${a.rows[0]}: Es gibt Ballkontakte, aber keine Trikotnummer.`
+          : `Satz ${a.set}: In ${a.rows.length} Zeilen mit Ballkontakten fehlt die Trikotnummer (${a.rows.join(', ')}).`;
+      case 'repeated-number':
+        return `Satz ${a.set}: Die Nummer ${a.number} steht in mehreren Zeilen. Die Ballkontakte werden addiert: Prüfe, ob es dasselbe Trikot ist.`;
       case 'opponent-strip':
         return `Satz ${a.set}: Der Streifen hat ${a.marked} Gegnerpunkte, der Spielstand ergibt ${a.worked}.`;
       case 'points-above-score':
@@ -456,11 +463,14 @@ export const de: Messages = {
   },
 
   live: {
-    homeTitle: 'Scouting auf einem Tablet oder Computer',
-    homeText: 'Der Scouting-Bogen auf dem Bildschirm: Tippe auf ein Feld, und die Zählung steigt um eins; gib am Ende jedes Satzes den Spielstand ein. Am besten auf einem Tablet im Querformat oder einem Computer mit Touchscreen.',
+    homeTitle: 'Scouting auf dem Bildschirm',
+    homeText: 'Der Scouting-Bogen auf dem Bildschirm; am Ende jedes Satzes gibst du den Spielstand ein. Auf Tablet und Computer gibt es das Raster: Tippe auf ein Feld, und die Zählung steigt um eins. Auf dem Smartphone gibt es das Tastenfeld mit großen Tasten.',
     homeButton: 'Neues Spiel starten',
     homeHelp: 'Nichts zu drucken: Das Gerät genügt.',
-    start: 'Scouting auf dem Tablet',
+    start: 'Scouting auf dem Bildschirm',
+    resume: 'Scouting fortsetzen',
+    sameSheet: 'Der Bogen (Spalten, Reihenfolge, Zeilen) beginnt wie beim letzten Mal; du kannst ihn jederzeit mit "Bogen" ändern.',
+    changeSheet: 'Bogen ändern',
     exit: 'Beenden',
     exitLabel: 'Live-Scouting verlassen und zum Spiel zurückkehren',
     sets: 'Sätze',
@@ -816,7 +826,7 @@ export const de: Messages = {
           {
             id: 'download',
             q: 'Wo lade ich es herunter?',
-            a: ['Du musst nichts installieren: Die Webversion öffnet sich im Browser, braucht zum Öffnen aber eine Verbindung. Es gibt auch Apps für Windows, macOS, Linux, Android, iPhone und iPad, die offline funktionieren. Jede Version hat ihr eigenes Archiv: Die Daten wandern nicht von allein zwischen ihnen, wie oben erklärt.'],
+            a: ['Du musst nichts installieren: Die Webversion öffnet sich im Browser und funktioniert nach dem ersten Mal auch ohne Verbindung. Es gibt auch Apps für Windows, macOS, Linux, Android, iPhone und iPad, die offline funktionieren. Jede Version hat ihr eigenes Archiv: Die Daten wandern nicht von allein zwischen ihnen, wie oben erklärt.'],
           },
           {
             id: 'warning',
@@ -1137,7 +1147,7 @@ export const de: Messages = {
     liveTitle: 'Scouting auf dem Tablet',
     liveText: 'Eine Alternative zum Papierbogen: derselbe Bogen auf dem Bildschirm eines Tablets oder Touch-Computers, mit einem Zähler statt der Kreise.',
     liveSteps: [
-      'Tippe auf der Seite Spiele im Feld "Scouting auf einem Tablet oder Computer" auf "Neues Spiel starten" oder auf der Seite eines gespeicherten Spiels auf "Scouting auf dem Tablet".',
+      'Tippe auf der Seite Spiele im Feld "Scouting auf dem Bildschirm" auf "Neues Spiel starten" oder auf der Seite eines gespeicherten Spiels auf "Scouting auf dem Bildschirm".',
       'Schreibe zu Beginn die zwei Teams, den Wettbewerb und das Datum; du kannst sie ändern, indem du oben auf den Titel tippst.',
       'Schreibe in die Spalte "Nr. und Name" Trikotnummer und Name: eine Zeile für jede Person, die aufs Feld kommt, unten die zwei Zeilen "Libero". Bei einem Team, das im selben Wettbewerb schon gescoutet wurde, schlägt die Nummer den zuletzt verwendeten Namen vor.',
       'Tippe für jeden gespielten Ball auf das Feld unter Fertigkeit und Bewertung: Die Zahl steigt um eins, und das zuletzt angetippte Feld bleibt orange hervorgehoben.',
@@ -1544,10 +1554,14 @@ export const de: Messages = {
       extra: 'Zusatzbogen auf dem Bogen markiert: Die Zählungen werden addiert.',
       score: 'Addierte Sätze behalten den Endstand mit mehr gespielten Punkten.',
     },
+    leave: 'Wenn du jetzt gehst, verlierst du die geladenen Bögen und die eingegebenen Nummern. Um sie zu behalten, tippe zuerst auf "Spiel erstellen" oder "Zum Spiel hinzufügen". Trotzdem verlassen?',
+    notImages: (names: readonly string[]) => `${names.length === 1 ? 'Kein Bild, daher nicht geladen' : 'Keine Bilder, daher nicht geladen'}: ${names.join(', ')}.`,
     summary: {
       waiting: 'Warte, bis die Fotos gelesen wurden.',
       blocking: 'Löse die auf den Fotos und oben gemeldeten Probleme, bevor du fortfährst.',
       missingNumbers: (n: number) => `Gib Trikotnummern für ${plural(n, 'Zeile', 'Zeilen')} mit Ballkontakten ein: Fülle die Felder unter "Spielende auf dem Bogen" anhand der Fotoausschnitte aus. Handgeschriebene Nummern werden nicht automatisch übertragen.`,
+      halfScore: (set: number) => `Satz ${set}: Du hast nur den Spielstand eines Teams eingegeben. Ergänze auch den anderen, sonst wird der Spielstand nicht gespeichert.`,
+      repeatedNumbers: (set: number, numbers: readonly number[]) => `Satz ${set}: ${numbers.length === 1 ? `Die Nummer ${numbers[0]} steht` : `Die Nummern ${numbers.join(', ')} stehen`} in mehreren Zeilen. Die Ballkontakte werden addiert: Prüfe die Ausschnitte.`,
       ready: (sets: readonly number[]) => `Sätze ${sets.join(', ')} bereit.`,
       create: 'Spiel erstellen',
       add: 'Zum Spiel hinzufügen',

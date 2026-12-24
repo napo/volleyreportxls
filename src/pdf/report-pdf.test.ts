@@ -40,3 +40,20 @@ test('only the legend when no block was chosen', async () => {
   const pdf = await PDFDocument.load(await renderReportPdf([], options));
   expect(pdf.getPageCount()).toBe(1);
 });
+
+test('a table and the grid that belongs to it stay on the same page', async () => {
+  const table = (title: string, count: number, withNext = false): ReportBlock => {
+    const rows = Array.from({ length: count }, (_, i) => String(i));
+    return { ...tableBlock(title, [{ title: '', columns: [{ header: 'A', width: 40, align: 'left', value: (r: string) => r }] }], rows, () => false), ...(withNext && { withNext }) } as ReportBlock;
+  };
+  const grid: ReportBlock = { kind: 'grid', title: '7 Atleta', items: [{ title: 'Attacco', images: [image(600)] }] };
+  // Where the table of the athlete is drawn: on the page of the first table, or moved with its charts to the next one.
+  const pageOf = async (withNext: boolean) => {
+    const pages: unknown[] = [];
+    const spy = (block: ReportBlock): ReportBlock => (block.kind === 'table' ? { ...block, draw: (w, top, start, end) => (pages.push(w.page), block.draw(w, top, start, end)) } : block);
+    await renderReportPdf([spy(table('Prima', 34)), spy(table('7 Atleta', 3, withNext)), grid], options);
+    return pages[0] === pages[1];
+  };
+  expect(await pageOf(false)).toBe(true);
+  expect(await pageOf(true)).toBe(false);
+});

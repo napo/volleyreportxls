@@ -15,6 +15,7 @@ export const it = {
   nav: { partite: 'Partite', tabellino: 'Tabellino', grafici: 'Grafici', storico: 'Storico', informazioni: 'Informazioni', faq: 'FAQ', label: 'Navigazione principale' },
 
   common: {
+    scrollTable: 'Scorri di lato per vedere le altre colonne →',
     loading: 'Caricamento…',
     loadingCharts: 'Caricamento dei grafici…',
     preparing: 'Preparazione…',
@@ -174,6 +175,8 @@ export const it = {
       updatedAt: 'Ultimo aggiornamento',
     },
     sortBy: 'Ordina per',
+    resume: 'Riprendi',
+    notOver: 'non conclusa',
     edit: 'Modifica',
     export: 'Esporta',
     vrpHint: 'Formato nativo di VolleyReport',
@@ -223,7 +226,7 @@ export const it = {
     venue: 'Luogo',
     setsTitle: 'Set',
     setsText:
-      'Per ogni casella scrivi il totale dei tocchi, come sul modulo di rilevazione. Aprendo un set vuoto, i numeri di divisa del set precedente vengono ricopiati. Quando una squadra vince il terzo set, si apre il tabellino.',
+      'Per ogni casella scrivi il totale dei tocchi, come sul modulo di rilevazione. Aprendo un set vuoto, i numeri di divisa del set precedente vengono ricopiati. Quando una squadra vince la partita, si apre il tabellino.',
     set: 'Set',
     finalScore: 'Punteggio finale',
     us: 'Noi',
@@ -323,7 +326,11 @@ export const it = {
       case 'tied-score':
         return `Set ${a.set}: il punteggio è in parità.`;
       case 'missing-number':
-        return `Set ${a.set}, riga ${a.row}: ci sono tocchi ma manca il numero di divisa.`;
+        return a.rows.length === 1
+          ? `Set ${a.set}, riga ${a.rows[0]}: ci sono tocchi ma manca il numero di divisa.`
+          : `Set ${a.set}: manca il numero di divisa in ${a.rows.length} righe con tocchi (${a.rows.join(', ')}).`;
+      case 'repeated-number':
+        return `Set ${a.set}: il numero ${a.number} è scritto su più righe. I tocchi si sommano: controlla che la divisa sia la stessa.`;
       case 'opponent-strip':
         return `Set ${a.set}: sulla striscia hai segnato ${a.marked} punti dell’avversario, dal punteggio ne risultano ${a.worked}.`;
       case 'points-above-score':
@@ -457,11 +464,14 @@ export const it = {
   },
 
   live: {
-    homeTitle: 'Rileva sul tablet o sul computer',
-    homeText: 'Il foglio di rilevazione sullo schermo: tocchi la casella e il conteggio sale di uno, a fine set inserisci il punteggio. Meglio un tablet in orizzontale o un computer con schermo touch.',
+    homeTitle: 'Rileva sullo schermo',
+    homeText: 'Il foglio di rilevazione sullo schermo, a fine set inserisci il punteggio. Su tablet e computer c’è la griglia: tocchi la casella e il conteggio sale di uno. Sul telefono c’è il tastierino, con tasti grandi.',
     homeButton: 'Inizia una nuova partita',
     homeHelp: 'Niente da stampare: basta il dispositivo.',
-    start: 'Rileva sul tablet',
+    start: 'Rileva sullo schermo',
+    resume: 'Riprendi la rilevazione',
+    sameSheet: 'Il foglio (colonne, ordine, righe) parte come l’ultima volta; lo cambi quando vuoi con "Foglio".',
+    changeSheet: 'Cambia il foglio',
     exit: 'Esci',
     exitLabel: 'Esci dalla rilevazione e torna alla partita',
     sets: 'Set',
@@ -783,7 +793,7 @@ export const it = {
           {
             id: 'download',
             q: 'Dove si scarica?',
-            a: ['Non serve installare nulla: la versione web si apre dal browser, ma serve la connessione per aprirla. Ci sono anche le app per Windows, macOS, Linux, Android, iPhone e iPad, che funzionano senza rete. Ogni versione ha il proprio archivio: i dati non passano da una all’altra da soli, vale quanto detto sopra.'],
+            a: ['Non serve installare nulla: la versione web si apre dal browser e, dopo la prima volta, funziona anche senza connessione. Ci sono anche le app per Windows, macOS, Linux, Android, iPhone e iPad, che funzionano senza rete. Ogni versione ha il proprio archivio: i dati non passano da una all’altra da soli, vale quanto detto sopra.'],
           },
           {
             id: 'warning',
@@ -793,7 +803,7 @@ export const it = {
           {
             id: 'languages',
             q: 'Posso averlo in altre lingue?',
-            a: ['Certo. Al momento ci sono italiano e inglese. Se vuoi contribuire con un’altra lingua, la guida su GitHub spiega come fare.'],
+            a: ['Certo. Al momento ci sono italiano, inglese e tedesco. Se vuoi contribuire con un’altra lingua, la guida su GitHub spiega come fare.'],
           },
         ],
       },
@@ -1104,7 +1114,7 @@ export const it = {
     liveTitle: 'Rilevare sul tablet',
     liveText: 'In alternativa al modulo di carta: lo stesso foglio sullo schermo di un tablet o di un computer touch, con un contatore al posto dei pallini.',
     liveSteps: [
-      'Nella pagina Partite tocca "Inizia una nuova partita" nel riquadro "Rileva sul tablet o sul computer", oppure "Rileva sul tablet" nella pagina di una partita già salvata.',
+      'Nella pagina Partite tocca "Inizia una nuova partita" nel riquadro "Rileva sullo schermo", oppure "Rileva sullo schermo" nella pagina di una partita già salvata.',
       'All’inizio scrivi le due squadre, il campionato e la data; puoi cambiarli toccando il titolo in alto.',
       'Nella colonna "N° e nome" scrivi numero di divisa e nome: una riga per ogni atleta che entra in campo, le due righe "Libero" in fondo. Per una squadra già rilevata nello stesso campionato, il numero propone il nome usato l’ultima volta.',
       'Per ogni pallone toccato, tocca la casella sotto fondamentale e valutazione: il numero sale di uno e l’ultima casella toccata resta evidenziata in arancione.',
@@ -1514,10 +1524,14 @@ export const it = {
       extra: 'Foglio aggiuntivo segnato sul modulo: i conteggi si sommano.',
       score: 'Nei set sommati resta il punteggio finale con più punti giocati.',
     },
+    leave: 'Se esci ora perdi i fogli caricati e i numeri che hai scritto. Per conservarli tocca prima "Crea la partita" o "Aggiungi alla partita". Uscire lo stesso?',
+    notImages: (names: readonly string[]) => `${names.length === 1 ? 'Non è un’immagine, quindi non è stato caricato' : 'Non sono immagini, quindi non sono stati caricati'}: ${names.join(', ')}.`,
     summary: {
       waiting: 'Attendi la fine della lettura delle foto.',
       blocking: 'Prima di continuare risolvi i problemi segnalati nelle foto e qui sopra.',
       missingNumbers: (n: number) => `Numeri di divisa da inserire per ${plural(n, 'riga', 'righe')} con tocchi: completa i campi in “Divise del foglio” usando i ritagli della foto. I numeri scritti a mano non vengono trascritti automaticamente.`,
+      halfScore: (set: number) => `Set ${set}: hai scritto il punteggio di una sola squadra. Completa anche l’altro, altrimenti il punteggio non viene salvato.`,
+      repeatedNumbers: (set: number, numbers: readonly number[]) => `Set ${set}: ${numbers.length === 1 ? `il numero ${numbers[0]} è scritto` : `i numeri ${numbers.join(', ')} sono scritti`} su più righe. I tocchi si sommano: controlla i ritagli.`,
       ready: (sets: readonly number[]) => `Pronti i set ${sets.join(', ')}.`,
       create: 'Crea la partita',
       add: 'Aggiungi alla partita',

@@ -3,7 +3,6 @@
 
 import { VOLLEYREPORTXLS_URL } from '../../config';
 import { useI18n } from '../../i18n';
-import { newMatchRecord } from '../../matches/record';
 import { ExternalLink } from '../../platform/ExternalLink';
 import { DownloadFormButton } from '../components/DownloadFormButton';
 import { MatchList } from '../components/MatchList';
@@ -11,17 +10,12 @@ import { Scoreboard } from '../components/Scoreboard';
 import { SAMPLE_REPORT } from '../match-report';
 import { useArchive, useSync } from '../archive-context';
 import { SyncCard } from '../components/SyncCard';
-import { SAMPLE_ID, href, navigate } from '../routes';
+import { SAMPLE_ID, href, navigate, NEW_MATCH_ID } from '../routes';
 
 /** A new match scouted on the screen, as on the paper form. */
 function LiveStart() {
   const { m } = useI18n();
   const { archive } = useArchive();
-  const start = async () => {
-    if (!archive) return;
-    const record = await archive.saveMatch(newMatchRecord());
-    navigate('rileva', record.id);
-  };
   return (
     <section className="vr-card vr-dropzone vr-live-start">
       <span className="vr-icon-tile" aria-hidden="true">
@@ -30,7 +24,7 @@ function LiveStart() {
       <h2>{m.live.homeTitle}</h2>
       <p>{m.live.homeText}</p>
       <div className="vr-actions">
-        <button type="button" className="vr-btn vr-btn-primary" onClick={start} disabled={!archive}>
+        <button type="button" className="vr-btn vr-btn-primary" onClick={() => navigate('rileva', NEW_MATCH_ID)} disabled={!archive}>
           {m.live.homeButton}
         </button>
       </div>

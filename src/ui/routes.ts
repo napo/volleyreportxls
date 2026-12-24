@@ -19,6 +19,24 @@ export interface Route {
 /** The example match shown when no match of the user is selected. */
 export const SAMPLE_ID = 'esempio';
 
+/** "#rileva/nuova": a match to scout that is saved (and gets its own address) only once its details are confirmed. */
+export const NEW_MATCH_ID = 'nuova';
+
+/** Asked before leaving a page whose work is not saved yet; true when the user may go. */
+type LeaveGuard = () => boolean;
+let leaveGuard: LeaveGuard | null = null;
+
+export function setLeaveGuard(guard: LeaveGuard | null) {
+  leaveGuard = guard;
+}
+
+/** Whether the page can be left now: once it can, its guard is gone. */
+export function mayLeave(): boolean {
+  if (leaveGuard && !leaveGuard()) return false;
+  leaveGuard = null;
+  return true;
+}
+
 export function parseRoute(hash: string): Route {
   const [name = '', param = null] = hash.replace(/^#/, '').split('/');
   if ((TABS as readonly string[]).includes(name) || name in PAGES) return { name: name as Route['name'], param: param || null };

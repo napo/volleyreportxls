@@ -59,9 +59,10 @@ async function cardBlocks(cards: readonly AthleteCardData[], m: Messages): Promi
         ],
       },
     ];
-    blocks.push(tableBlock(card.title, groups, rows, () => false, `${card.subtitle} — ${figures}`));
     const axes = meaningfulAxes(card.stats);
-    if (card.trend.length > 1 && axes.length) {
+    const charts = card.trend.length > 1 && axes.length > 0;
+    blocks.push({ ...tableBlock(card.title, groups, rows, () => false, `${card.subtitle} — ${figures}`), ...(charts && { withNext: true }) } as ReportBlock);
+    if (charts) {
       const items = await Promise.all(
         axes.map(async (axis) => {
           const points = card.trend.map((p) => ({ label: p.label, value: p.values[axis] }));
@@ -69,7 +70,7 @@ async function cardBlocks(cards: readonly AthleteCardData[], m: Messages): Promi
           return { title: t.axes[axis], images: [await chartImage(option, INDICATOR_TREND_HEIGHT, true, SMALL_WIDTH)] };
         }),
       );
-      blocks.push({ kind: 'grid', items });
+      blocks.push({ kind: 'grid', title: card.title, items });
     }
   }
   return blocks;

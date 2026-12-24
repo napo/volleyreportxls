@@ -40,10 +40,9 @@ import sharingde from '../../assets/howto/5b-condivisione-de.webp';
 import phonede from '../../assets/howto/7-smartphone-de.webp';
 import dvwde from '../../assets/howto/7b-dvw-de.webp';
 import { type Lang, useI18n } from '../../i18n';
-import { newMatchRecord } from '../../matches/record';
 import { useArchive } from '../archive-context';
 import { closeGuide, setShowGuideAtStart, useGuide } from '../guide';
-import { SAMPLE_ID, href, navigate } from '../routes';
+import { SAMPLE_ID, href, navigate, NEW_MATCH_ID } from '../routes';
 import { DownloadFormButton } from './DownloadFormButton';
 
 /**
@@ -72,6 +71,7 @@ export function GuideDialog() {
   const t = m.guide;
   const { open, showAtStart } = useGuide();
   const dialog = useRef<HTMLDialogElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -80,6 +80,7 @@ export function GuideDialog() {
     if (open && !d.open) {
       setIndex(0);
       d.showModal();
+      nextButton.current?.focus();
     } else if (!open && d.open) d.close();
   }, [open]);
 
@@ -100,11 +101,9 @@ export function GuideDialog() {
   const step = page.kind === 'step' ? page.step : null;
   const last = index === pages.length - 1;
 
-  const startOnTablet = async () => {
-    if (!archive) return;
-    const record = await archive.saveMatch(newMatchRecord());
+  const startOnTablet = () => {
     closeGuide();
-    navigate('rileva', record.id);
+    navigate('rileva', NEW_MATCH_ID);
   };
 
   return (
@@ -115,10 +114,6 @@ export function GuideDialog() {
           <p className="vr-eyebrow">{page.kind === 'step' ? t.stepOf(page.step, steps.length) : page.eyebrow}</p>
           <h2 id="vr-guide-title">{t.title}</h2>
         </div>
-        <label className="vr-check vr-guide-head-check">
-          <input type="checkbox" checked={!showAtStart} onChange={(e) => setShowGuideAtStart(!e.target.checked)} />
-          {t.dontShow}
-        </label>
         <button type="button" className="vr-icon-button" aria-label={t.close} onClick={closeGuide}>
           ×
         </button>
@@ -158,14 +153,14 @@ export function GuideDialog() {
         </label>
         <div className="vr-guide-dots" aria-hidden="true">
           {pages.map((s, i) => (
-            <button key={s.title} type="button" tabIndex={-1} className={i === index ? 'active' : undefined} onClick={() => setIndex(i)} />
+            <button key={s.title} type="button" tabIndex={-1} className={[i === index && 'active', s.kind !== 'step' && 'optional'].filter(Boolean).join(' ') || undefined} onClick={() => setIndex(i)} />
           ))}
         </div>
         <div className="vr-actions">
           <button type="button" className="vr-btn vr-btn-secondary" disabled={index === 0} onClick={() => setIndex(index - 1)}>
             {t.back}
           </button>
-          <button type="button" className="vr-btn vr-btn-primary" onClick={() => (last ? closeGuide() : setIndex(index + 1))}>
+          <button ref={nextButton} type="button" className="vr-btn vr-btn-primary" onClick={() => (last ? closeGuide() : setIndex(index + 1))}>
             {last ? t.done : t.next}
           </button>
         </div>

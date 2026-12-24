@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Maurizio Napolitano <maurizio.napolitano@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { bump, checkScore, closeSet, currentSet, playerName, reachableSets, setMatchDetails, setPlayerName, setShirtNumber, undoTouch , bumpShirt, proposedLineup, setLineup, benchNumbers, courtNow, returnsDue, substitute, undoSubstitution, placeNumbers, canEnter, canLeave, substitutionState, serveAfter, setServe, zonesNow, expectedServer, followAfter, setFollowed, addPlayerRow, removePlayerRow, setPlayerRows} from './live';
+import { isBeingScouted, bump, checkScore, closeSet, currentSet, playerName, reachableSets, setMatchDetails, setPlayerName, setShirtNumber, undoTouch , bumpShirt, proposedLineup, setLineup, benchNumbers, courtNow, returnsDue, substitute, undoSubstitution, placeNumbers, canEnter, canLeave, substitutionState, serveAfter, setServe, zonesNow, expectedServer, followAfter, setFollowed, addPlayerRow, removePlayerRow, setPlayerRows} from './live';
 import { type MatchRecord, matchWinner, newMatchRecord } from './record';
 import { setManualCount } from './live';
 
@@ -361,4 +361,14 @@ test('rows of the sheet set at once: added up to the number asked, only empty ro
   expect(players(record)).toHaveLength(8);
   expect(players(record, 2)).toHaveLength(6);
   expect(record.sets[0]!.rows.filter((r) => r.kind === 'libero')).toHaveLength(2);
+});
+
+test('a match is being scouted from its lineup or first touch until it is over', () => {
+  const fresh = newMatchRecord();
+  expect(isBeingScouted(fresh)).toBe(false);
+  // Counts without an order (photos, entered by hand) are not a scouting to resume.
+  expect(isBeingScouted({ ...fresh, sets: fresh.sets.map((s) => (s.number === 1 ? { ...s, score: { team: 25, opponent: 20 } } : s)) })).toBe(false);
+  const started = { ...fresh, sets: fresh.sets.map((s) => (s.number === 1 ? { ...s, lineup: { court: [1, 2, 3, 4, 5, 6], liberos: [] } } : s)) };
+  expect(isBeingScouted(started)).toBe(true);
+  expect(isBeingScouted({ ...started, sets: started.sets.map((s) => (s.number <= 3 ? { ...s, score: { team: 25, opponent: 20 } } : s)) })).toBe(false);
 });

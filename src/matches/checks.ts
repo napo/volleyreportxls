@@ -15,9 +15,15 @@ export type Anomaly =
   | { readonly kind: 'no-sets' }
   | { readonly kind: 'missing-score'; readonly set: SetNumber }
   | { readonly kind: 'tied-score'; readonly set: SetNumber }
-  | { readonly kind: 'missing-number'; readonly set: SetNumber; readonly row: number }
+  | { readonly kind: 'missing-number'; readonly set: SetNumber; readonly rows: readonly number[] }
+  | { readonly kind: 'repeated-number'; readonly set: SetNumber; readonly number: number }
   | { readonly kind: 'opponent-strip'; readonly set: SetNumber; readonly marked: number; readonly worked: number }
   | { readonly kind: 'points-above-score'; readonly set: SetNumber; readonly won: number; readonly score: number };
+
+/** Shirt numbers written on more than one row of a sheet: their touches would be added up. */
+export function repeatedNumbers(numbers: readonly (number | null)[]): number[] {
+  return [...new Set(numbers.filter((n): n is number => n !== null && numbers.indexOf(n) !== numbers.lastIndexOf(n)))];
+}
 
 export function findAnomalies(record: MatchRecord): Anomaly[] {
   const anomalies: Anomaly[] = [];
@@ -29,9 +35,9 @@ export function findAnomalies(record: MatchRecord): Anomaly[] {
   for (const set of played) {
     if (!set.score) anomalies.push({ kind: 'missing-score', set: set.number });
     else if (set.score.team === set.score.opponent) anomalies.push({ kind: 'tied-score', set: set.number });
-    set.rows.forEach((row, index) => {
-      if (rowIsUsed(row) && row.playerNumber === null) anomalies.push({ kind: 'missing-number', set: set.number, row: index + 1 });
-    });
+    const unnumbered = set.rows.flatMap((row, index) => (rowIsUsed(row) && row.playerNumber === null ? [index + 1] : []));
+    if (unnumbered.length) anomalies.push({ kind: 'missing-number', set: set.number, rows: unnumbered });
+    for (const number of repeatedNumbers(set.rows.filter(rowIsUsed).map((row) => row.playerNumber))) anomalies.push({ kind: 'repeated-number', set: set.number, number });
     const setStats = stats.sets.find((s) => s.setNumber === set.number);
     // The opponent strip against the points worked out by difference: a check, never a source.
     if (set.score && set.opponent && setStats) {

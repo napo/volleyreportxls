@@ -8,8 +8,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Athlete, type RosterEntry, athleteLabel, athletesForRoster, rosterEntries, selectRosterAthlete } from '../../athletes/matching';
 import { findAnomalies } from '../../matches/checks';
+import { isBeingScouted } from '../../matches/live';
 import { useI18n } from '../../i18n';
-import { type MatchRecord, type SetRecord, liberoNumbers, matchWinner, sameContent, setIsPlayed, shirtNumbers, withNumbersFromPreviousSet } from '../../matches/record';
+import { type MatchRecord, type SetRecord, liberoNumbers, matchWinner, sameContent, setIsPlayed, shirtNumbers, withNumbersFromPreviousSet, decidingSet, setsToWinOf } from '../../matches/record';
 import { formatDate, parseDate } from '../../report/format';
 import { withKnownNames } from '../../storage/archive';
 import { useArchive } from '../archive-context';
@@ -118,6 +119,8 @@ export function MatchEditorView({ id }: { id: string }) {
       if (!found) return setMissing(true);
       over.current = matchWinner(found) !== null;
       setRecord(found);
+      // On the first set with data: from photos of the third set only, the first would look as if nothing had been read.
+      setSetNumber(found.sets.find(setIsPlayed)?.number ?? 1);
     });
     Promise.all([archive.listAthletes(), archive.listMatches()]).then(([list, records]) => {
       const entries = rosterEntries(records);
@@ -186,6 +189,14 @@ export function MatchEditorView({ id }: { id: string }) {
     setSaved(false);
   };
 
+  /** Best of three or of five (the default, not written). */
+  const changeFormat = (three: boolean) => {
+    if (!record) return;
+    const { setsToWin: _, ...rest } = record;
+    change(three ? { ...rest, setsToWin: 2 } : rest);
+    if (three && setNumber > decidingSet(2)) setSetNumber(1);
+  };
+
   // Names known for this team and competition fill the empty ones.
   const numbers = useMemo(() => (record ? shirtNumbers(record) : []), [record]);
   const suggestedAthletes = useMemo(
@@ -249,7 +260,7 @@ export function MatchEditorView({ id }: { id: string }) {
             {m.nav.grafici}
           </a>
           <a className="vr-btn vr-btn-secondary" href={href('rileva', record.id)}>
-            {m.live.start}
+            {isBeingScouted(record) ? m.live.resume : m.live.start}
           </a>
           <a className="vr-btn vr-btn-secondary" href={href('foto', record.id)}>
             {t.addPhotos}
@@ -292,6 +303,13 @@ export function MatchEditorView({ id }: { id: string }) {
           <Field label={t.competition} value={record.competition} onChange={(competition) => change({ ...record, competition })} />
           <DateField label={t.date} value={record.date} onChange={(date) => change({ ...record, date })} />
           <Field label={t.venue} value={record.venue} onChange={(venue) => change({ ...record, venue })} />
+          <label className="vr-field">
+            <span>{m.live.format}</span>
+            <select value={setsToWinOf(record)} onChange={(e) => changeFormat(e.target.value === '2')}>
+              <option value={3}>{m.live.formatFive}</option>
+              <option value={2}>{m.live.formatThree}</option>
+            </select>
+          </label>
         </div>
       </section>
 
@@ -303,7 +321,7 @@ export function MatchEditorView({ id }: { id: string }) {
           </div>
         </div>
         <div className="vr-set-tabs" role="tablist">
-          {record.sets.map((s) => (
+          {record.sets.filter((s) => s.number <= decidingSet(setsToWinOf(record)) || setIsPlayed(s)).map((s) => (
             <button
               key={s.number}
               type="button"

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Maurizio Napolitano <maurizio.napolitano@gmail.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { ScrollFrame } from './ScrollFrame';
 import { formatBracketedPercent, formatCount, formatPercent, formatRating, formatSigned } from '../../report/format';
 import { type Tabellino, type TabellinoLine, type TabellinoPlayerRow, type TabellinoSkills, playedSets, setsCell } from '../../report/tabellino';
 import { useI18n } from '../../i18n';
@@ -67,12 +68,12 @@ function PlayerRow({ row, showNames, sets }: { row: TabellinoPlayerRow; showName
   const libero = row.player.role === 'L' && <span className="libero">L</span>;
   return (
     <tr>
-      <td className="num player-number">
+      <td className={`num player-number${showNames ? '' : ' vr-stick'}`}>
         {row.player.number}
         {!showNames && libero}
       </td>
       {showNames && (
-        <td>
+        <td className="vr-stick">
           {row.player.name}
           {libero}
         </td>
@@ -89,19 +90,20 @@ export function TabellinoTable({ tabellino }: { tabellino: Tabellino }) {
   const t = useI18n().m.scoresheet;
   const { showNames } = tabellino;
   return (
-    <div className="vr-scroll">
+    <ScrollFrame>
       <table className="vr-table">
         <thead>
           <tr>
-            <th colSpan={showNames ? 2 : 1} />
+            {showNames && <th />}
+            <th className="vr-stick" />
             <th>{t.set}</th>
             <th />
             <th colSpan={2} className="group-start">{t.points}</th>
             <SkillGroups />
           </tr>
           <tr>
-            <th className="num">{t.number}</th>
-            {showNames && <th>{t.player}</th>}
+            <th className={`num${showNames ? '' : ' vr-stick'}`}>{t.number}</th>
+            {showNames && <th className="vr-stick">{t.player}</th>}
             <th>{playedSets(tabellino).join(' ')}</th>
             <th className="num">{t.rating}</th>
             <th className="num group-start">{t.tot}</th>
@@ -114,7 +116,7 @@ export function TabellinoTable({ tabellino }: { tabellino: Tabellino }) {
             <PlayerRow key={row.player.id} row={row} showNames={showNames} sets={setsCell(tabellino, row)} />
           ))}
           <tr className="total">
-            <td colSpan={showNames ? 2 : 1}>{t.teamTotals}</td>
+            <td colSpan={showNames ? 2 : 1} className="vr-stick">{t.teamTotals}</td>
             <td />
             <td />
             <PointsCells line={tabellino.totals} />
@@ -122,23 +124,23 @@ export function TabellinoTable({ tabellino }: { tabellino: Tabellino }) {
           </tr>
         </tbody>
       </table>
-    </div>
+    </ScrollFrame>
   );
 }
 
 export function TabellinoSetTable({ tabellino }: { tabellino: Tabellino }) {
   const t = useI18n().m.scoresheet;
   return (
-    <div className="vr-scroll">
+    <ScrollFrame>
       <table className="vr-table">
         <thead>
           <tr>
-            <th />
+            <th className="vr-stick" />
             <th colSpan={4} className="group-start">{t.pointsWon}</th>
             <SkillGroups />
           </tr>
           <tr>
-            <th>{t.set}</th>
+            <th className="vr-stick">{t.set}</th>
             <th className="num group-start">{t.srv}</th>
             <th className="num">{t.att}</th>
             <th className="num">{t.blk}</th>
@@ -149,7 +151,7 @@ export function TabellinoSetTable({ tabellino }: { tabellino: Tabellino }) {
         <tbody>
           {tabellino.sets.map((set) => (
             <tr key={set.setNumber}>
-              <td>
+              <td className="vr-stick">
                 {t.set} {set.setNumber}
                 {set.score && <span className="vr-muted"> · {set.score.team}-{set.score.opponent}</span>}
               </td>
@@ -162,7 +164,7 @@ export function TabellinoSetTable({ tabellino }: { tabellino: Tabellino }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollFrame>
   );
 }
 
@@ -185,7 +187,7 @@ export function TabellinoPhases({ phases }: { phases: PhaseStats }) {
   );
   return (
     <>
-      <div className="vr-scroll">
+      <ScrollFrame>
         <table className="vr-table">
           <thead>
             <tr>
@@ -203,7 +205,7 @@ export function TabellinoPhases({ phases }: { phases: PhaseStats }) {
             {row(t.phases.counter, phases.counter)}
           </tbody>
         </table>
-      </div>
+      </ScrollFrame>
       <ul className="vr-phase-points">
         <li>
           <strong>{t.phases.sideOut}</strong> {t.phases.sideOutText(phases.sideOuts, phases.receptions)}

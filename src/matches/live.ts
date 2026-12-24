@@ -173,6 +173,10 @@ export function currentSet(record: MatchRecord): SetNumber {
   return record.sets.filter(setIsPlayed).at(-1)?.number ?? 1;
 }
 
+/** Scouted on the screen (a lineup or a touch in order) and not over: it can be taken up again where it was left. */
+export const isBeingScouted = (record: MatchRecord): boolean =>
+  matchWinner(record) === null && record.sets.some((s) => s.lineup !== undefined || (s.log?.length ?? 0) > 0);
+
 /** Sets that can be opened: those played, plus the first one without a score while the match is not over. */
 export function reachableSets(record: MatchRecord): Set<SetNumber> {
   const reachable = new Set(record.sets.filter(setIsPlayed).map((s) => s.number));

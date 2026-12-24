@@ -6,6 +6,7 @@
  * a column; percentages on few touches are greyed out. Used by the history
  * (totals of the chosen matches) and by the charts (one match).
  */
+import { ScrollFrame } from './ScrollFrame';
 import { useMemo, useState } from 'react';
 import {
   DEFAULT_SQUAD_SORT,
@@ -138,7 +139,7 @@ export function StatsTable({ rows, total, matches, link }: Props) {
 
   return (
     <>
-      <div className="vr-scroll">
+      <ScrollFrame>
         <table className="vr-table vr-squad-table">
           <thead>
             <tr>
@@ -184,7 +185,7 @@ export function StatsTable({ rows, total, matches, link }: Props) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </ScrollFrame>
       <p className="vr-note">{t.fewNote(FEW_TOUCHES)}</p>
       {explain && <p className="vr-note">{s.legend}</p>}
     </>

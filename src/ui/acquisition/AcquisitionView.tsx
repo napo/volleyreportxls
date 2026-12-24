@@ -18,11 +18,12 @@ import { type SheetResult, withBlockColumnLeftOut } from '../../image-processing
 import { DEFAULT_FORM_ORDER, type FormOrder } from '../../pdf/layout';
 import { OrderChoice } from '../components/OrderChoice';
 import { type SetMerge, correctionKey, ignoredTouches, missingSheetNumbers, numbersNotInAll, setFromSheet, untrackedOf, withSets } from '../../matches/from-sheets';
+import { repeatedNumbers } from '../../matches/checks';
 import { type MatchRecord, type SetRecord, newMatchRecord, newId, setIsPlayed, toMatch } from '../../matches/record';
 import { mobilePlatform } from '../../platform/updates';
 import { useI18n } from '../../i18n';
 import { useArchive } from '../archive-context';
-import { href, navigate } from '../routes';
+import { href, navigate, setLeaveGuard } from '../routes';
 import { CameraCapture } from './CameraCapture';
 import { decodePhoto, imageUrl, readPhoto } from './photos';
 
@@ -162,6 +163,8 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
   // unless the sheets marked as extra already tell (null: the user took the choice back).
   const [merge, setMerge] = useState<Partial<Record<SetNumber, SetMerge | null>>>({});
   const [dragging, setDragging] = useState(false);
+  // Files that are not images, named after the last choice.
+  const [ignoredFiles, setIgnoredFiles] = useState<readonly string[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const replacing = useRef<string | null>(null);
@@ -171,6 +174,19 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
   useEffect(() => {
     if (archive && matchId) archive.getMatch(matchId).then((r) => setTarget(r ?? null));
   }, [archive, matchId]);
+
+  // The sheets and what was typed are only here until the match is created: leaving asks first.
+  const working = photos.length > 0;
+  useEffect(() => {
+    if (!working) return;
+    setLeaveGuard(() => window.confirm(t.leave));
+    const beforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => {
+      setLeaveGuard(null);
+      window.removeEventListener('beforeunload', beforeUnload);
+    };
+  }, [working, t]);
 
   const update = (id: string, change: (p: Photo) => Photo) => setPhotos((list) => list.map((p) => (p.id === id ? change(p) : p)));
 
@@ -215,7 +231,9 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
   });
 
   const addFiles = (files: readonly File[] | readonly Blob[]) => {
-    const images = [...files].filter((f) => f.type === '' || f.type.startsWith('image/'));
+    const isImage = (f: Blob) => f.type === '' || f.type.startsWith('image/');
+    const images = [...files].filter(isImage);
+    setIgnoredFiles([...files].flatMap((f) => (!isImage(f) && f instanceof File ? [f.name] : [])));
     if (replacing.current && images[0]) {
       const id = replacing.current;
       replacing.current = null;
@@ -267,6 +285,12 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
     (n, p) => n + missingSheetNumbers({ rows: p.result!.rows, numbers: numbersOf(p), corrections: p.corrections }),
     0,
   );
+  // A score with one side only is not kept; a number on two rows adds up their touches.
+  const halfScores = read_.filter((p) => (p.score.team === '') !== (p.score.opponent === ''));
+  const repeated = read_.flatMap((p) => {
+    const numbers = repeatedNumbers(p.result!.rows.filter(rowUsed).map((row) => (p.numbers[row.index] ? Number(p.numbers[row.index]) : null)));
+    return numbers.length ? [{ photo: p, numbers }] : [];
+  });
   const readySets = read_.map((p) => p.setNumber).filter((s): s is SetNumber => s !== null).sort();
 
   const confirm = async () => {
@@ -277,6 +301,7 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
     const untracked = untrackedOf(read_.map((p) => p.result!.untracked), target ?? null);
     const { untracked: _, ...rest } = merged;
     const record = await archive.saveMatch(untracked.length ? { ...rest, untracked } : rest);
+    setLeaveGuard(null);
     navigate('partita', record.id);
   };
 
@@ -319,6 +344,11 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
           </button>
         </div>
         <p className="vr-dropzone-help">{t.drop}</p>
+        {ignoredFiles.length > 0 && (
+          <p className="vr-message warning" role="status">
+            {t.notImages(ignoredFiles)}
+          </p>
+        )}
         <ul className="vr-tips">
           {t.tips.map((tip) => (
             <li key={tip}>{tip}</li>
@@ -409,6 +439,16 @@ export function AcquisitionView({ matchId }: { matchId: string | null }) {
             <>
               {readySets.length > 0 && <p>{t.summary.ready(readySets)}</p>}
               {missingNumbers > 0 && <p className="vr-message warning">{t.summary.missingNumbers(missingNumbers)}</p>}
+              {halfScores.map((p) => (
+                <p key={p.id} className="vr-message warning">
+                  {t.summary.halfScore(p.setNumber!)}
+                </p>
+              ))}
+              {repeated.map(({ photo, numbers }) => (
+                <p key={photo.id} className="vr-message warning">
+                  {t.summary.repeatedNumbers(photo.setNumber!, numbers)}
+                </p>
+              ))}
               <p className="vr-note">{t.summary.after}</p>
             </>
           )}

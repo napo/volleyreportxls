@@ -16,6 +16,7 @@ export const en: Messages = {
   nav: { partite: 'Matches', tabellino: 'Scoresheet', grafici: 'Charts', storico: 'History', informazioni: 'About', faq: 'FAQ', label: 'Main navigation' },
 
   common: {
+    scrollTable: 'Scroll sideways to see the other columns →',
     loading: 'Loading…',
     loadingCharts: 'Loading the charts…',
     preparing: 'Preparing…',
@@ -174,6 +175,8 @@ export const en: Messages = {
       updatedAt: 'Last updated',
     },
     sortBy: 'Sort by',
+    resume: 'Resume',
+    notOver: 'not over',
     edit: 'Edit',
     export: 'Export',
     vrpHint: 'VolleyReport native format',
@@ -223,7 +226,7 @@ export const en: Messages = {
     venue: 'Venue',
     setsTitle: 'Sets',
     setsText:
-      'In each cell write the total number of touches, as on the scouting form. When you open an empty set, the shirt numbers of the previous set are copied. When a team wins the third set, the scoresheet opens.',
+      'In each cell write the total number of touches, as on the scouting form. When you open an empty set, the shirt numbers of the previous set are copied. When a team wins the match, the scoresheet opens.',
     set: 'Set',
     finalScore: 'Final score',
     us: 'Us',
@@ -323,7 +326,11 @@ export const en: Messages = {
       case 'tied-score':
         return `Set ${a.set}: the score is tied.`;
       case 'missing-number':
-        return `Set ${a.set}, row ${a.row}: there are touches but no shirt number.`;
+        return a.rows.length === 1
+          ? `Set ${a.set}, row ${a.rows[0]}: there are touches but no shirt number.`
+          : `Set ${a.set}: ${a.rows.length} rows with touches have no shirt number (${a.rows.join(', ')}).`;
+      case 'repeated-number':
+        return `Set ${a.set}: number ${a.number} is written on more than one row. The touches add up: check that it is the same shirt.`;
       case 'opponent-strip':
         return `Set ${a.set}: the strip has ${a.marked} opponent points, the score gives ${a.worked}.`;
       case 'points-above-score':
@@ -456,11 +463,14 @@ export const en: Messages = {
   },
 
   live: {
-    homeTitle: 'Scout on a tablet or a computer',
-    homeText: 'The scouting sheet on the screen: tap a cell and its count goes up by one, enter the score at the end of each set. Best on a tablet in landscape or a computer with a touch screen.',
+    homeTitle: 'Scout on the screen',
+    homeText: 'The scouting sheet on the screen; enter the score at the end of each set. On a tablet or a computer there is the grid: tap a cell and its count goes up by one. On a phone there is the keypad, with large keys.',
     homeButton: 'Start a new match',
     homeHelp: 'Nothing to print: the device is enough.',
-    start: 'Scout on a tablet',
+    start: 'Scout on the screen',
+    resume: 'Resume scouting',
+    sameSheet: 'The sheet (columns, order, rows) starts as last time; you can change it at any time with "Sheet".',
+    changeSheet: 'Change the sheet',
     exit: 'Exit',
     exitLabel: 'Leave live scouting and go back to the match',
     sets: 'Sets',
@@ -816,7 +826,7 @@ export const en: Messages = {
           {
             id: 'download',
             q: 'Where do I download it?',
-            a: ['You do not need to install anything: the web version opens in the browser, though it needs a connection to open. There are also apps for Windows, macOS, Linux, Android, iPhone and iPad, which work offline. Each version has its own archive: data does not move between them by itself, as explained above.'],
+            a: ['You do not need to install anything: the web version opens in the browser and, after the first time, also works without a connection. There are also apps for Windows, macOS, Linux, Android, iPhone and iPad, which work offline. Each version has its own archive: data does not move between them by itself, as explained above.'],
           },
           {
             id: 'warning',
@@ -826,7 +836,7 @@ export const en: Messages = {
           {
             id: 'languages',
             q: 'Can I have it in other languages?',
-            a: ['Of course. At the moment there are Italian and English. If you want to contribute another language, the guide on GitHub explains how.'],
+            a: ['Of course. At the moment there are Italian, English and German. If you want to contribute another language, the guide on GitHub explains how.'],
           },
         ],
       },
@@ -1137,7 +1147,7 @@ export const en: Messages = {
     liveTitle: 'Scouting on a tablet',
     liveText: 'An alternative to the paper form: the same sheet on the screen of a tablet or a touch computer, with a counter in place of the bubbles.',
     liveSteps: [
-      'On the Matches page tap “Start a new match” in the “Scout on a tablet or a computer” box, or “Scout on a tablet” on the page of a saved match.',
+      'On the Matches page tap “Start a new match” in the “Scout on the screen” box, or “Scout on the screen” on the page of a saved match.',
       'At the start write the two teams, the competition and the date; you can change them by tapping the title at the top.',
       'In the “No. and name” column write shirt number and name: one row for every player who enters the court, the two “Libero” rows at the bottom. For a team already scouted in the same competition, the number suggests the name used last time.',
       'For every ball touched, tap the cell under skill and rating: the number goes up by one and the last cell tapped stays highlighted in orange.',
@@ -1544,10 +1554,14 @@ export const en: Messages = {
       extra: 'Extra sheet marked on the form: the counts are added up.',
       score: 'Summed sets keep the final score with more points played.',
     },
+    leave: 'If you leave now you lose the sheets you loaded and the numbers you typed. To keep them, tap "Create the match" or "Add to the match" first. Leave anyway?',
+    notImages: (names: readonly string[]) => `${names.length === 1 ? 'Not an image, so it was not loaded' : 'Not images, so they were not loaded'}: ${names.join(', ')}.`,
     summary: {
       waiting: 'Wait until the photos have been read.',
       blocking: 'Solve the problems reported on the photos and above before continuing.',
       missingNumbers: (n: number) => `Enter shirt numbers for ${plural(n, 'row', 'rows')} with touches: fill in the fields under “Players on the sheet” using the photo crops. Handwritten numbers are not transcribed automatically.`,
+      halfScore: (set: number) => `Set ${set}: you typed the score of one team only. Fill in the other one too, or the score will not be saved.`,
+      repeatedNumbers: (set: number, numbers: readonly number[]) => `Set ${set}: ${numbers.length === 1 ? `number ${numbers[0]} is` : `numbers ${numbers.join(', ')} are`} written on more than one row. The touches add up: check the crops.`,
       ready: (sets: readonly number[]) => `Sets ${sets.join(', ')} ready.`,
       create: 'Create the match',
       add: 'Add to the match',
